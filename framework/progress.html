@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Progress</title>
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--ink:#23241f;--soft:#6a6b63;--line:#e2e0d8;--done:#3f7d58;--running:#2f6fa8;--ready:#946208;--waiting:#73746a;--bad:#b3412e}
+@media(prefers-color-scheme:dark){:root{--bg:#191a17;--card:#23241f;--ink:#ecebe4;--soft:#a3a499;--line:#37382f;--done:#6fb58a;--running:#73aee0;--ready:#dba64a;--waiting:#9a9b90;--bad:#e0806d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:24px 18px 60px}
+h1{font-size:24px;margin:0}h2{font-size:16px;margin:28px 0 8px}
+.soft{color:var(--soft);font-size:13px}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line);margin:14px 0 6px}
+.bar i{display:block}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.card b{display:block}
+ul{list-style:none;margin:6px 0 0;padding:0}
+li{display:flex;gap:8px;padding:3px 0;align-items:baseline}
+li span{overflow-wrap:anywhere}
+.s{flex:none;font-size:11px;min-width:58px;font-weight:600}
+.done{color:var(--done)}.running,.finished{color:var(--running)}.ready{color:var(--ready)}.waiting,.dropped,.skipped{color:var(--waiting)}.stalled,.failed,.missing{color:var(--bad)}.passed{color:var(--done)}
+.dropped+span{text-decoration:line-through}
+</style>
+<main id="app"></main>
+<script>
+let data = /*DATA*/null;
+const live = /*LIVE*/false;
+const app = document.getElementById('app');
+const el = (tag, cls, ...kids) => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  for (const k of kids) if (k != null) n.append(k);   // text is never parsed as HTML
+  return n;
+};
+const row = (state, text, small, label) => el('li', '', el('span', 's ' + state, label || state), el('span', '', text, small ? el('span', 'soft', '  ' + small) : null));
+const list = (title, rows) => rows.length ? [el('h2', '', title), el('div', 'card', el('ul', '', ...rows))] : [];
+function draw(note) {
+  const d = data, c = d.counts;
+  const bar = el('div', 'bar');
+  for (const s of ['done', 'running', 'ready', 'waiting']) {
+    const i = el('i'); i.style.width = (d.total ? 100 * (c[s] || 0) / d.total : 0) + '%'; i.style.background = 'var(--' + s + ')'; bar.append(i);
+  }
+  const parts = [
+    el('h1', '', d.name),
+    el('div', 'soft', d.tier + ' · ' + Object.entries(d.stage).map(([m, s]) => m + ' ' + s).join(', ') + ' · ' + (note || (live ? 'live, ' : 'snapshot, ') + d.at)),
+    bar,
+    el('div', 'soft', (c.done || 0) + ' of ' + d.total + ' done · ' + (c.running || 0) + ' running · ' + (c.ready || 0) + ' ready · ' + (c.waiting || 0) + ' waiting'),
+    ...list('Waiting for you', [
+      ...d.questions.map(q => row('ready', q.text, q.id, 'question')),
+      ...d.verdicts.map(v => row('ready', 'Your verdict on ' + v.id, 'AC-' + v.criteria.join(', AC-'), 'verdict')),
+      ...d.todos.map(t => row('ready', t.what, 'by ' + t.by, 'to do'))]),
+    ...list('Lanes', d.lanes.map(l => row(l.state, l.id, l.why))),
+    ...list('Next', d.next.map(n => row('ready', n.id + ' ' + n.title, n.model))),
+    ...list('Gates', Object.entries(d.gates).map(([k, v]) => row(v.result, k, v.at))),
+  ];
+  for (const m of d.milestones) {
+    parts.push(el('h2', '', m.id + ': ' + (m.exit || '')));
+    parts.push(el('div', 'groups', ...m.groups.map(g => {
+      const done = g.features.length && g.features.every(f => f.state === 'done' || f.state === 'dropped');
+      return el('div', 'card', el('b', done ? 'done' : '', g.id + (done ? ' complete' : '')),
+        el('div', 'soft', (g.after.length ? 'after ' + g.after.join(', ') + ' · ' : '') + (g.exit || '')),
+        el('ul', '', ...g.features.map(f => row(f.state, f.id + ' ' + f.title, f.care.join(' ')))));
+    })));
+  }
+  app.replaceChildren(...parts);
+  document.title = d.name + ' progress';
+}
+draw();
+if (live) setInterval(async () => {
+  try { data = await (await fetch('/data')).json(); draw(); } catch { draw('not updating: is fw progress --serve still running?'); }
+}, 4000);
+</script>
+</html>

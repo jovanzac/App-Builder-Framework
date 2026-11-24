@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path[0] = str(Path(__file__).resolve().parent.parent)
 sys.dont_write_bytecode = True
 
-from fw import building, hooks, planning, project, setup  # noqa: E402
+from fw import building, hooks, planning, project, report, setup  # noqa: E402
 from fw.core import Stop, find_root, load_project  # noqa: E402
 
 
@@ -55,6 +55,17 @@ def parser():
     a = sub.add_parser("resume", help="save a stopped lane and free its branch")
     a.add_argument("id")
 
+    a = sub.add_parser("progress", help="write or serve the progress page")
+    a.add_argument("--serve", action="store_true")
+    a.add_argument("--port", type=int, default=8777)
+    a.add_argument("--text", action="store_true")
+
+    a = sub.add_parser("cost", help="tokens by feature and command, beside quality")
+    a.add_argument("--home", help="Claude's folder, default ~/.claude")
+
+    a = sub.add_parser("guide", help="refresh the skill entries in GUIDE.md")
+    a.add_argument("--check", action="store_true")
+
     a = sub.add_parser("hook", help="used by the git hooks")
     a.add_argument("name", choices=["pre-commit", "commit-msg"])
     a.add_argument("file", nargs="?")
@@ -73,8 +84,10 @@ def main():
             return project.cmd_doctor(root, None, args)
         if args.cmd == "init":
             return setup.cmd_init(root, None, args)
+        if args.cmd == "guide":
+            return report.cmd_guide(root, None, args)
         p = load_project(root)
-        return {"scope": setup.cmd_scope, "stage": project.cmd_stage, "validate": planning.cmd_validate,
+        return {"progress": report.cmd_progress, "cost": report.cmd_cost, "scope": setup.cmd_scope, "stage": project.cmd_stage, "validate": planning.cmd_validate,
                 "wave": planning.cmd_wave, "gate": building.cmd_gate,
                 "merge": building.cmd_merge, "resume": building.cmd_resume}[args.cmd](root, p, args)
     except Stop as e:
