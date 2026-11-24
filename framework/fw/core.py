@@ -282,6 +282,14 @@ def worktrees(root):
     return out
 
 
+def last_activity(root, branch):
+    """When the branch last moved. A new branch has an old commit but a new log."""
+    log = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir", cwd=root)) / "logs/refs/heads" / branch
+    if log.exists():
+        return log.stat().st_mtime
+    return int(git("log", "-1", "--format=%ct", branch, cwd=root))
+
+
 def lanes(root, p, base_features):
     done = {f.id for f in base_features if f.status == "done"}
     trees = worktrees(root)
@@ -302,10 +310,10 @@ def lanes(root, p, base_features):
         changed = [f for f in here
                    if f.id not in began or f.status != began[f.id].status]
         mine = by_id(here).get(fid)
-        age = time.time() - int(git("log", "-1", "--format=%ct", branch, cwd=root))
+        age = time.time() - last_activity(root, branch)
         dirty = bool(tree and tree.exists()
                      and git("status", "--porcelain", cwd=tree))
-        if not ahead and not dirty:
+        if not ahead and not dirty and age > stale:
             # F0: a lane can exit cleanly having committed nothing
             state, why = "stalled", "no commits"
         elif mine and mine.status == "done" and ahead:
@@ -313,9 +321,9 @@ def lanes(root, p, base_features):
         elif not tree:
             state, why = "stalled", "no worktree"
         elif age > stale:
-            state, why = "stalled", f"last commit {int(age // 60)} min ago"
+            state, why = "stalled", f"last active {int(age // 60)} min ago"
         else:
-            state, why = "running", f"last commit {int(age // 60)} min ago"
+            state, why = "running", f"active {int(age // 60)} min ago"
         out.append(Lane(fid, branch, tree, state, why, changed))
     return out
 

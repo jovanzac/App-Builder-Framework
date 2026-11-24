@@ -52,6 +52,9 @@ def parser():
     a.add_argument("--approved", action="store_true", help="the user said yes (production)")
     a.add_argument("--waive", metavar="REASON", help="lower the evidence floor for one lane, logged")
 
+    a = sub.add_parser("resume", help="save a stopped lane and free its branch")
+    a.add_argument("id")
+
     a = sub.add_parser("hook", help="used by the git hooks")
     a.add_argument("name", choices=["pre-commit", "commit-msg"])
     a.add_argument("file", nargs="?")
@@ -73,7 +76,7 @@ def main():
         p = load_project(root)
         return {"scope": setup.cmd_scope, "stage": project.cmd_stage, "validate": planning.cmd_validate,
                 "wave": planning.cmd_wave, "gate": building.cmd_gate,
-                "merge": building.cmd_merge}[args.cmd](root, p, args)
+                "merge": building.cmd_merge, "resume": building.cmd_resume}[args.cmd](root, p, args)
     except Stop as e:
         print(f"fw: {e}")
         return e.code

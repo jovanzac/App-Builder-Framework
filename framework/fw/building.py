@@ -1,4 +1,5 @@
 """fw gate and fw merge."""
+import json
 import os
 import re
 import subprocess
@@ -67,12 +68,24 @@ def run_gate(root, p, level, files=None, logs=None):
         print(f"  note: took {spent:.0f}s, budget {BUDGET[level]}s")
     result = "failed" if failed else "passed" if ran else "skipped"
     print(f"gate {level}: {result}")
+    note_gate(root, level, result)
     return result
 
 
 def cmd_gate(root, p, args):
     result = run_gate(root, p, args.level)
     return {"passed": 0, "skipped": 0, "failed": 1, "missing": 3}[result]
+
+
+def note_gate(root, level, result):
+    """Remember the last result on the main checkout, for the progress page."""
+    if main_checkout(root) != root:
+        return
+    f = root / ".fw/gates.json"
+    old = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    old[level] = {"result": result, "at": time.strftime("%Y-%m-%d %H:%M")}
+    f.parent.mkdir(exist_ok=True)
+    f.write_text(json.dumps(old), encoding="utf-8")
 
 
 # ---------- merge ----------
@@ -239,3 +252,29 @@ def cmd_merge(root, p, args):
             print(f"{p['base']} IS RED: fix it before starting new lanes")
             return 4
     return 3 if bad else 0
+
+
+# ---------- resume ----------
+
+def cmd_resume(root, p, args):
+    """Save a stopped lane's unfinished work and free its branch for a new builder."""
+    root = main_checkout(root)
+    lane = next((x for x in lanes(root, p, features_at(root, p["base"])) if x.id == args.id), None)
+    if not lane:
+        raise Stop(f"no open lane for {args.id}")
+    if lane.state == "finished":
+        raise Stop(f"{args.id} is finished: merge it")
+    tree = lane.worktree
+    if tree and tree.exists() and tree != root:
+        if git("status", "--porcelain", cwd=tree):
+            git("add", "-A", cwd=tree)
+            r = run_git("commit", "-q", "-m", "chore: save unfinished work", cwd=tree)
+            if r.returncode:
+                raise Stop(f"could not save its work, nothing removed: {(r.stdout + r.stderr).strip()[:200]}", 1)
+        run_git("worktree", "unlock", str(tree), cwd=root)
+        git("worktree", "remove", str(tree), cwd=root)
+        run_git("branch", "-d", f"worktree-{tree.name}", cwd=root)
+    run_git("worktree", "prune", cwd=root)
+    print(f"resume {lane.id} on {lane.branch}")
+    print(git("log", "--oneline", f"{p['base']}..{lane.branch}", cwd=root) or "no commits yet")
+    return 0

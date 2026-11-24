@@ -282,7 +282,7 @@ def cmd_wave(root, p, args):
     w = plan_wave(root, p, args.names, args.lanes, args.allow_overlap)
     if args.json:
         print(json.dumps({
-            "resume": [{"id": x.id, "branch": x.branch, "why": x.why,
+            "stalled": [{"id": x.id, "branch": x.branch, "why": x.why,
                         "worktree": str(x.worktree) if x.worktree else None,
                         "model": w["model"].get(x.id)}
                        for x in w["lanes"] if x.state == "stalled"],
@@ -294,7 +294,7 @@ def cmd_wave(root, p, args):
             "couldRun": w["could_run"], "suggested": w["suggested"]}, indent=1))
         return 0
     for x in w["lanes"]:
-        label = {"stalled": "RESUME  ", "running": "running ", "finished": "to merge"}[x.state]
+        label = {"stalled": "STALLED ", "running": "running ", "finished": "to merge"}[x.state]
         print(f"{label} {x.id}  {x.branch}  {x.why}  model {w['model'].get(x.id, '-')}".rstrip())
     for f in w["chosen"]:
         care = f" care {'+'.join(f.care)}" if f.care else ""

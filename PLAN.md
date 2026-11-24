@@ -1,6 +1,6 @@
 # App framework: plan
 
-Status: PROPOSED, 2026-11-24, revised 2026-11-25 (quality first, limits made flexible, room to experiment, build groups, skill guide, questions up front). F0 measured (F0-RESULTS.md), F1 and F2 built; F3 onward in progress.
+Status: PROPOSED, 2026-11-24, revised 2026-11-25 (quality first, limits made flexible, room to experiment, build groups, skill guide, questions up front). F0 measured (F0-RESULTS.md), F1 to F3 built; F4 onward in progress.
 
 A repo you clone to start any project. Skills take you from idea, to design and deployment plan, to a parallel build, to shipping. The depth of everything adapts to the scale you pick.
 

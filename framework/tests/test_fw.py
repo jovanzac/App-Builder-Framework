@@ -199,12 +199,21 @@ class Wave(Repo):
             self.add(fid)
         self.commit()
         self.git("branch", "feat/AAA-01-x")                      # exited with no commits
+        log = self.root / ".git/logs/refs/heads/feat/AAA-01-x"
+        os.utime(log, (log.stat().st_mtime - 7200,) * 2)
         self.lane("BBB-01", status="in-progress")
         self.lane("CCC-01")
         w = self.wave()
-        self.assertEqual([(x["id"], x["why"]) for x in w["resume"]], [("AAA-01", "no commits")])
+        self.assertEqual([(x["id"], x["why"]) for x in w["stalled"]], [("AAA-01", "no commits")])
         self.assertEqual((w["running"], w["finished"]), (["BBB-01"], ["CCC-01"]))
         self.assertEqual(self.ids(w), ["DDD-01"])
+
+    def test_lane_that_just_started_is_not_stalled(self):
+        self.add("AAA-01")
+        self.commit()
+        self.git("worktree", "add", "-q", "-b", "feat/AAA-01-x", str(self.tmp / "lane"))
+        w = self.wave()
+        self.assertEqual((w["stalled"], w["running"], self.ids(w)), ([], ["AAA-01"], []))
 
     def test_lane_claims_only_what_it_changed(self):
         self.add("CAT-01", status="in-progress")
@@ -221,7 +230,7 @@ class Wave(Repo):
         self.add("AAA-01")
         self.commit()
         self.lane("AAA-01", status="in-progress")
-        self.assertIn("min ago", self.wave()["resume"][0]["why"])
+        self.assertIn("min ago", self.wave()["stalled"][0]["why"])
 
     def test_models_and_lane_suggestion(self):
         self.add("AAA-01", extra="care: [novel]\n")
