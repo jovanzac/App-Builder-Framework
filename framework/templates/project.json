@@ -1,0 +1,16 @@
+{
+  "name": "my-app",
+  "tier": "personal",
+  "traits": [],
+  "stage": { "M0": "start" },
+  "base": "main",
+  "dials": {},
+  "signature": [],
+  "lanes": { "start": 3, "runner": "agents", "merge": "local", "staleMinutes": 30, "tools": ["docs", "browser"] },
+  "models": { "plan": "opus", "routine": "sonnet", "care": "opus", "escalate": true },
+  "modules": {},
+  "moduleDeps": {},
+  "gates": { "quick": [], "affected": [], "full": [] },
+  "hotspots": [],
+  "progressUrl": null
+}

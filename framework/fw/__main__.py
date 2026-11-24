@@ -1,0 +1,72 @@
+"""The fw command line. Standard library only."""
+import argparse
+import sys
+from pathlib import Path
+
+# run as a folder ("python framework/fw"): import fw.* from its parent
+sys.path[0] = str(Path(__file__).resolve().parent.parent)
+sys.dont_write_bytecode = True
+
+from fw import building, hooks, planning, project  # noqa: E402
+from fw.core import Stop, find_root, load_project  # noqa: E402
+
+
+def parser():
+    ap = argparse.ArgumentParser(prog="fw")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    a = sub.add_parser("doctor", help="is this machine and repo ready to build")
+    a.add_argument("--fix", action="store_true", help="turn on the git hooks")
+    a.add_argument("--live", action="store_true", help="also make one tiny model call")
+
+    a = sub.add_parser("stage", help="show or advance the stage of a milestone")
+    a.add_argument("milestone", nargs="?")
+    a.add_argument("--advance", action="store_true")
+    a.add_argument("--approved", action="store_true", help="the user said yes")
+    a.add_argument("--skip", metavar="REASON", help="advance anyway, logged")
+    a.add_argument("--unlock", action="store_true")
+    a.add_argument("--lock", action="store_true")
+
+    sub.add_parser("validate", help="check features, dependencies and build groups")
+
+    a = sub.add_parser("wave", help="lanes to resume and features to start")
+    a.add_argument("names", nargs="*", help="groups or features")
+    a.add_argument("--lanes", type=int)
+    a.add_argument("--allow-overlap", action="store_true")
+    a.add_argument("--json", action="store_true")
+
+    a = sub.add_parser("gate", help="run the project's checks")
+    a.add_argument("level", choices=["quick", "affected", "full"])
+
+    a = sub.add_parser("merge", help="merge finished lanes")
+    a.add_argument("ids", nargs="*")
+    a.add_argument("--approved", action="store_true", help="the user said yes (production)")
+    a.add_argument("--waive", metavar="REASON", help="lower the evidence floor for one lane, logged")
+
+    a = sub.add_parser("hook", help="used by the git hooks")
+    a.add_argument("name", choices=["pre-commit", "commit-msg"])
+    a.add_argument("file", nargs="?")
+    return ap
+
+
+def main():
+    for s in (sys.stdout, sys.stderr):
+        s.reconfigure(encoding="utf-8", errors="replace")
+    args = parser().parse_args()
+    try:
+        root = find_root()
+        if args.cmd == "hook":
+            return hooks.cmd_hook(root, args)
+        if args.cmd == "doctor":
+            return project.cmd_doctor(root, None, args)
+        p = load_project(root)
+        return {"stage": project.cmd_stage, "validate": planning.cmd_validate,
+                "wave": planning.cmd_wave, "gate": building.cmd_gate,
+                "merge": building.cmd_merge}[args.cmd](root, p, args)
+    except Stop as e:
+        print(f"fw: {e}")
+        return e.code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

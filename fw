@@ -1,0 +1,8 @@
+#!/bin/sh
+here=$(cd "$(dirname "$0")" && pwd)
+# Windows has a python3 stub that only opens the Store, so try each one
+for py in python python3 py; do
+  if "$py" -c "" >/dev/null 2>&1; then exec "$py" "$here/framework/fw" "$@"; fi
+done
+echo "fw: Python 3.11+ not found" >&2
+exit 2

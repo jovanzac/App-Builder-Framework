@@ -1,0 +1,241 @@
+"""fw gate and fw merge."""
+import os
+import re
+import subprocess
+import time
+from pathlib import Path
+
+from fw.core import (ID, Stop, by_id, features_at, git, glob_regex, lanes,
+                     load_project, log_decision, main_checkout, record, run_git,
+                     touched_modules, with_dependents)
+from fw.planning import missing_evidence
+
+BUDGET = {"quick": 120, "affected": 480, "full": 1200}
+FAIL_LINE = re.compile(r"^\s*(FAIL|FAILED|ERROR|not ok|✗|×|E  )|\berror\b.*:|: error", re.I)
+
+
+# ---------- gate ----------
+
+def changed_files(root, base):
+    r = run_git("merge-base", base, "HEAD", cwd=root)
+    start = r.stdout.strip() if r.returncode == 0 else "HEAD"
+    files = git("diff", "--name-only", start, cwd=root).splitlines()
+    files += git("ls-files", "--others", "--exclude-standard", cwd=root).splitlines()
+    return sorted(set(files))
+
+
+def run_gate(root, p, level, files=None, logs=None):
+    """passed, failed or missing. Prints a few lines; full output goes to the logs."""
+    steps = p["gates"].get(level) or []
+    if not steps:
+        print(f"gate {level}: MISSING (nothing set in project.json, so nothing was checked)")
+        return "missing"
+    logs = Path(logs or root / ".fw/logs")
+    logs.mkdir(parents=True, exist_ok=True)
+    if files is None:
+        files = changed_files(root, p["base"])
+    modules = touched_modules(p, files)
+    if level == "affected":
+        modules = with_dependents(p, modules)
+    names = " ".join(sorted(modules))
+    env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8", "FW_MODULES": names}
+    began, failed, ran = time.time(), 0, 0
+    for i, step in enumerate(steps, 1):
+        cmd = step if isinstance(step, str) else step["run"]
+        name = cmd if isinstance(step, str) else step.get("name", cmd)
+        if "{modules}" in cmd:
+            if not modules:
+                print(f"  skip {name} (no module touched)")
+                continue
+            cmd = cmd.replace("{modules}", names)
+        t = time.time()
+        r = subprocess.run(cmd, shell=True, cwd=root, env=env, stdin=subprocess.DEVNULL,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        out = r.stdout.decode("utf-8", "replace").replace("\r\n", "\n")
+        log = logs / f"{level}-{i}.log"
+        log.write_text(out, encoding="utf-8", newline="\n")
+        ran += 1
+        print(f"  {'FAIL' if r.returncode else 'pass'} {name}  {time.time() - t:.0f}s")
+        if r.returncode:
+            failed += 1
+            lines = [x.rstrip() for x in out.splitlines() if x.strip()]
+            for x in ([x for x in lines if FAIL_LINE.search(x)] or lines[-8:])[:8]:
+                print("      " + x[:160])
+            print(f"      log: {log}")
+    spent = time.time() - began
+    if spent > BUDGET[level]:
+        print(f"  note: took {spent:.0f}s, budget {BUDGET[level]}s")
+    result = "failed" if failed else "passed" if ran else "skipped"
+    print(f"gate {level}: {result}")
+    return result
+
+
+def cmd_gate(root, p, args):
+    result = run_gate(root, p, args.level)
+    return {"passed": 0, "skipped": 0, "failed": 1, "missing": 3}[result]
+
+
+# ---------- merge ----------
+
+class Refused(Exception):
+    def __init__(self, result, message):
+        super().__init__(message)
+        self.result = result
+
+
+def touched_by(root, start, end):
+    return set(git("diff", "--name-only", "--no-renames", start, end, cwd=root).splitlines())
+
+
+def sync(tree, p, base):
+    """Merge base into the lane and settle the known hotspots."""
+    start = git("merge-base", "HEAD", base, cwd=tree)
+    ours, theirs = touched_by(tree, start, "HEAD"), touched_by(tree, start, base)
+    r = run_git("merge", "--no-commit", "--no-ff", base, cwd=tree)
+    conflicts = set(git("diff", "--name-only", "--diff-filter=U", cwd=tree).splitlines())
+    if r.returncode and not conflicts:
+        run_git("merge", "--abort", cwd=tree)
+        raise Refused("conflict", f"git could not merge: {(r.stderr or r.stdout).strip()[:300]}")
+    try:
+        rebuild = []
+        for spot in p["hotspots"]:
+            rx = glob_regex(spot["glob"])
+            if not (any(rx.match(f) for f in ours) and any(rx.match(f) for f in theirs)):
+                continue
+            if spot.get("run"):
+                rebuild.append(spot["run"])
+                for f in sorted(c for c in conflicts if rx.match(c)):
+                    if spot["do"] not in ("regenerate", "relock"):
+                        continue
+                    # start from base's copy, then rebuild it from the merged sources
+                    if run_git("checkout", "--theirs", "--", f, cwd=tree).returncode:
+                        git("rm", "-q", "--", f, cwd=tree)
+                    else:
+                        git("add", "--", f, cwd=tree)
+                    conflicts.discard(f)
+        # only once every source is settled
+        for command in [] if conflicts else dict.fromkeys(rebuild):
+            s = subprocess.run(command, shell=True, cwd=tree, capture_output=True,
+                               stdin=subprocess.DEVNULL)
+            if s.returncode:
+                tail = (s.stderr or s.stdout).decode("utf-8", "replace").strip()[-200:]
+                raise Refused("conflict", f"hotspot command failed ({command}): {tail}")
+            git("add", "-A", cwd=tree)
+        if conflicts:
+            raise Refused("conflict", "needs a decision: " + ", ".join(sorted(conflicts)))
+        if run_git("rev-parse", "-q", "--verify", "MERGE_HEAD", cwd=tree).returncode == 0:
+            git("commit", "-q", "-m", f"merge: {base} into lane", cwd=tree)
+    except (Refused, Stop):
+        run_git("merge", "--abort", cwd=tree)
+        raise
+
+
+def lane_tree(root, lane):
+    """The lane's worktree, or a fresh one if it has none."""
+    if lane.worktree and lane.worktree.exists():
+        return lane.worktree
+    tree = root / ".fw/worktrees" / lane.id
+    git("worktree", "add", "-q", str(tree), lane.branch, cwd=root)
+    return tree
+
+
+def merge_lane(root, p, lane, waive):
+    title = by_id(lane.features).get(lane.id)
+    unfinished = [f.id for f in lane.features if f.status == "in-progress"]
+    if unfinished:
+        raise Refused("unfinished", "still in progress: " + ", ".join(unfinished))
+    if lane.state != "finished":
+        raise Refused("unfinished", f"lane is {lane.state}: {lane.why}")
+    if p["tier"] != "poc":
+        for f in lane.features:
+            if f.status == "done" and (gone := missing_evidence(root, f, lane.branch)) and not waive:
+                raise Refused("evidence", f"{f.id} has no evidence for {', '.join(gone)}")
+    tree = lane_tree(root, lane)
+    logs = root / ".fw/logs" / lane.id
+    base = p["base"]
+    sync(tree, p, base)
+    files = sorted(touched_by(tree, base, "HEAD"))
+    merged_p = load_project(tree)
+    quick = run_gate(tree, merged_p, "quick", files, logs)
+    if quick == "missing" and not waive:
+        raise Refused("gate", "no quick gate, so nothing proves this lane works")
+    if quick == "failed" or run_gate(tree, merged_p, "affected", files, logs) == "failed":
+        raise Refused("gate", "gate failed")
+    if dirt := git("status", "--porcelain", cwd=tree):
+        raise Refused("gate", f"gates left changes behind: {dirt.splitlines()[0]}")
+    name = f"{lane.id} {title.title if title else ''}".strip()
+    r = run_git("merge", "--no-ff", "-q", "-m", f"merge: {name}", lane.branch, cwd=root)
+    if r.returncode:
+        run_git("merge", "--abort", cwd=root)
+        raise Refused("conflict", f"merge into {base} failed: {(r.stderr or r.stdout).strip()[:200]}")
+    if waive:
+        log_decision(root, f"{lane.id} · merged with a lowered floor", waive)
+        git("add", "docs/decisions.md", cwd=root)
+        git("commit", "-q", "-m", f"docs: waiver for {lane.id}", cwd=root)
+    clean_up(root, lane, tree)
+    return files
+
+
+def clean_up(root, lane, tree):
+    """Remove the merged worktree and branch. Never forced, so nothing unmerged is lost."""
+    r = run_git("worktree", "remove", str(tree), cwd=root)
+    if r.returncode:
+        print(f"  note: worktree kept: {r.stderr.strip()[:160]}")
+        return
+    own = f"worktree-{tree.name}"       # the branch the harness made for an agent
+    for b in (lane.branch, own):
+        if run_git("rev-parse", "-q", "--verify", f"refs/heads/{b}", cwd=root).returncode == 0:
+            r = run_git("branch", "-d", b, cwd=root)
+            if r.returncode:
+                print(f"  note: branch {b} kept: {r.stderr.strip().splitlines()[0][:120]}")
+
+
+def cmd_merge(root, p, args):
+    if p["lanes"].get("merge", "local") == "pr":
+        raise Stop("lanes.merge is 'pr': open a pull request for the lane instead")
+    root = main_checkout(root)
+    p = load_project(root)
+    if git("branch", "--show-current", cwd=root) != p["base"]:
+        raise Stop(f"the main checkout must be on {p['base']}")
+    if dirt := git("status", "--porcelain", cwd=root):
+        raise Stop(f"the main checkout has uncommitted changes: {dirt.splitlines()[0]}")
+    if p["tier"] == "production" and not args.approved:
+        raise Stop("production: merging needs the user's OK (then pass --approved)")
+    for n in args.ids:
+        if not re.fullmatch(ID, n):
+            raise Stop(f"not a feature id: {n}")
+    if args.waive and len(args.ids) != 1:
+        raise Stop("--waive works on exactly one named feature")
+    found = lanes(root, p, features_at(root, p["base"]))
+    if args.ids:
+        chosen = [x for x in found if x.id in args.ids]
+        if absent := set(args.ids) - {x.id for x in chosen}:
+            raise Stop("no open lane for " + ", ".join(sorted(absent)))
+    else:
+        chosen = [x for x in found if x.state == "finished"]
+    if not chosen:
+        print("no finished lanes to merge")
+        return 0
+    start = git("rev-parse", "HEAD", cwd=root)
+    bad = merged = 0
+    for lane in chosen:
+        print(f"{lane.id} ({lane.branch})")
+        try:
+            merge_lane(root, p, lane, args.waive)
+        except Refused as e:
+            bad += 1
+            record(root, id=lane.id, result=e.result, at=int(time.time()))
+            print(f"  NOT MERGED ({e.result}): {e}")
+            continue
+        merged += 1
+        record(root, id=lane.id, result="merged", at=int(time.time()))
+        print("  merged")
+    print(f"{merged} merged, {bad} not merged")
+    if merged:
+        p = load_project(root)
+        files = sorted(touched_by(root, start, "HEAD"))
+        print(f"on {p['base']}:")
+        if run_gate(root, p, "affected", files) == "failed":
+            print(f"{p['base']} IS RED: fix it before starting new lanes")
+            return 4
+    return 3 if bad else 0

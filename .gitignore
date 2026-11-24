@@ -1,0 +1,7 @@
+.fw/
+.claude/worktrees/
+.claude/settings.local.json
+__pycache__/
+.env
+.env.*
+!.env.example
