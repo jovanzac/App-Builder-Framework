@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path[0] = str(Path(__file__).resolve().parent.parent)
 sys.dont_write_bytecode = True
 
-from fw import building, hooks, planning, project, report, setup  # noqa: E402
+from fw import building, hooks, planning, project, release, report, setup  # noqa: E402
 from fw.core import Stop, find_root, load_project  # noqa: E402
 
 
@@ -66,6 +66,18 @@ def parser():
     a = sub.add_parser("guide", help="refresh the skill entries in GUIDE.md")
     a.add_argument("--check", action="store_true")
 
+    a = sub.add_parser("deploy", help="deploy or roll back, then smoke test")
+    a.add_argument("--approved", action="store_true", help="the user said yes to this deploy")
+    a.add_argument("--rollback", action="store_true")
+
+    a = sub.add_parser("scale", help="show the gap to another tier, or apply it")
+    a.add_argument("tier")
+    a.add_argument("--apply", action="store_true")
+
+    a = sub.add_parser("upgrade", help="take newer framework files")
+    a.add_argument("--apply", action="store_true")
+    a.add_argument("--branch", default="main")
+
     a = sub.add_parser("hook", help="used by the git hooks")
     a.add_argument("name", choices=["pre-commit", "commit-msg"])
     a.add_argument("file", nargs="?")
@@ -87,7 +99,8 @@ def main():
         if args.cmd == "guide":
             return report.cmd_guide(root, None, args)
         p = load_project(root)
-        return {"progress": report.cmd_progress, "cost": report.cmd_cost, "scope": setup.cmd_scope, "stage": project.cmd_stage, "validate": planning.cmd_validate,
+        return {"deploy": release.cmd_deploy, "scale": release.cmd_scale, "upgrade": release.cmd_upgrade,
+                "progress": report.cmd_progress, "cost": report.cmd_cost, "scope": setup.cmd_scope, "stage": project.cmd_stage, "validate": planning.cmd_validate,
                 "wave": planning.cmd_wave, "gate": building.cmd_gate,
                 "merge": building.cmd_merge, "resume": building.cmd_resume}[args.cmd](root, p, args)
     except Stop as e:

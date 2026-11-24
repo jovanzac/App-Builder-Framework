@@ -25,6 +25,7 @@ Say which kind it is and what it will touch; ask only if that is unclear or cost
 - A lane already building an affected feature: tell the user; let it finish or stop it, their choice.
 - Scale from poc: ask per area keep, harden or rewrite. What was one page becomes brief, architecture and plan through the usual commands.
 - `decisions.md` files only gain lines: a reversal is a new entry.
+- Commit what you wrote before ending (`docs: …` on base for plans and decisions, so `fw wave` sees them), and delete merged fix branches with `git branch -d`.
 - Criteria are changed in the open. Never weaken one to make a failing feature pass.
 
 ## Ends with
