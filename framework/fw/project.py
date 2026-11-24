@@ -51,7 +51,9 @@ def cmd_stage(root, p, args):
         save_project(root, p)
         print("stage lock " + ("lifted" if args.unlock else "on"))
         return 0
-    stage = p["stage"].get(m, "start")
+    # once one milestone is designed, the next ones begin at planning
+    begun = any(s not in ("start", "design") for s in p["stage"].values())
+    stage = p["stage"].get(m, "plan" if begun else "start")
     if stage not in STAGES:
         raise Stop(f"unknown stage '{stage}' for {m}")
     if not args.advance:

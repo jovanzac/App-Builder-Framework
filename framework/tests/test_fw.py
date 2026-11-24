@@ -135,6 +135,13 @@ class Validate(Repo):
             self.assertIn(text, out)
         self.assertNotIn("SC-2 is not", out)
 
+    def test_poc_brief_needs_no_features(self):
+        self.project["tier"] = "poc"
+        self.save()
+        self.write("docs/brief.md", "- SC-1 a
+")
+        self.fw("validate")
+
     def test_done_needs_evidence(self):
         self.add("CAT-01", status="done")
         self.assertIn("without evidence for AC-1", self.fw("validate", code=1))
@@ -439,6 +446,12 @@ class Stage(Repo):
         self.fw("stage", "--advance", "--skip", "just trying")
         self.assertIn("just trying", (self.root / "docs/decisions.md").read_text(encoding="utf-8"))
 
+    def test_later_milestone_begins_at_plan(self):
+        self.add("CAT-01")
+        self.project["stage"] = {"M0": "build"}
+        self.save()
+        self.assertIn("plan -> build", self.fw("stage", "M1", "--advance", "--approved"))
+
     def test_stages_are_per_milestone(self):
         self.project["stage"] = {"M0": "check", "M1": "plan"}
         self.save()
@@ -446,6 +459,71 @@ class Stage(Repo):
         self.fw("stage", "M1", "--advance", "--approved")
         stage = json.loads((self.root / "project.json").read_text(encoding="utf-8"))["stage"]
         self.assertEqual(stage, {"M0": "check", "M1": "build"})
+
+
+class Init(Repo):
+    def setUp(self):
+        super().setUp()
+        (self.root / "project.json").unlink()
+        shutil.rmtree(self.root / "docs")
+        for d in ("profiles", "traits", "templates"):
+            shutil.copytree(REPO / "framework" / d, self.root / "framework" / d)
+        self.write("PLAN.md", "framework plan")
+        self.commit()
+
+    def init(self, *args, code=0):
+        return self.fw("init", "--name", "my-app", *args, code=code)
+
+    def test_fresh_history_keeps_the_framework(self):
+        self.git("remote", "add", "origin", "https://example.invalid/fw.git")
+        self.init("--tier", "personal", "--traits", "accounts", "--signature", "instant", "--fresh", "--settings")
+        self.assertEqual(self.git("rev-list", "--count", "main").stdout.strip(), "1")
+        self.assertEqual(self.git("show", "framework:PLAN.md").stdout, "framework plan")
+        self.assertFalse((self.root / "PLAN.md").exists())
+        self.assertEqual(self.git("remote").stdout.strip(), "framework")
+        self.assertEqual(self.git("status", "--porcelain").stdout, "")
+        scope = (self.root / ".claude/rules/scope.md").read_text(encoding="utf-8")
+        for text in ("Tier personal", "Trait accounts", "deny by default", "instant"):
+            self.assertIn(text, scope)
+        self.assertNotIn("pretend users", scope)
+        self.assertTrue((self.root / ".claude/settings.json").exists())
+        self.init("--tier", "poc", code=2)
+
+    def test_poc_gets_only_the_guard(self):
+        self.init("--tier", "poc", "--traits", "payments")
+        scope = (self.root / ".claude/rules/scope.md").read_text(encoding="utf-8")
+        self.assertIn("test mode only", scope)
+        self.assertNotIn("reconciliation", scope)
+        self.assertFalse((self.root / ".claude/settings.json").exists())
+
+    def test_refuses_unknown_trait_and_dirty_tree(self):
+        self.assertIn("telepathy", self.init("--tier", "poc", "--traits", "telepathy", code=2))
+        self.write("dirt", "x")
+        self.init("--tier", "poc", "--fresh", code=2)
+        self.assertFalse((self.root / "project.json").exists())
+
+    def test_every_tier_and_trait_compiles(self):
+        self.init("--tier", "poc", "--traits", ",".join(p.stem for p in (REPO / "framework/traits").glob("*.md")))
+        for tier in core.TIERS:
+            p = json.loads((self.root / "project.json").read_text(encoding="utf-8"))
+            self.write("project.json", json.dumps({**p, "tier": tier}))
+            self.fw("scope")
+            self.assertLess(len((self.root / ".claude/rules/scope.md").read_text(encoding="utf-8")), 4000)
+
+
+class Skills(unittest.TestCase):
+    def test_same_form_and_real_commands(self):
+        for f in (REPO / ".claude/skills").glob("app-*/SKILL.md"):
+            text = f.read_text(encoding="utf-8")
+            for part in ("disable-model-invocation: true", "## Inputs", "Finds by itself", "**Needed:**",
+                         "**Helpful:**", "## Ends with", f"name: {f.parent.name}"):
+                self.assertIn(part, text, f)
+
+    def test_recipes_hold_valid_gates(self):
+        import re
+        for f in (REPO / "framework/stacks").glob("*.md"):
+            block = re.search(r"```json\n(.*?)```", f.read_text(encoding="utf-8"), re.S)
+            self.assertEqual(set(json.loads(block[1])), {"quick", "affected", "full"}, f)
 
 
 class GitHooks(Repo):

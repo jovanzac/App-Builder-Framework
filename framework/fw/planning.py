@@ -155,7 +155,7 @@ def check(root, p):
             warnings.append(f"{name}: no exit")
 
     brief = root / "docs/brief.md"
-    wanted = set(re.findall(r"^- (SC-\d+)\b", brief.read_text(encoding="utf-8"), re.M)) if brief.exists() else set()
+    wanted = set(re.findall(r"^- (SC-\d+)\b", brief.read_text(encoding="utf-8"), re.M)) if brief.exists() and p["tier"] != "poc" else set()
     for f in feats.values():
         if f.status != "dropped":
             covered |= set(f.covers)
@@ -303,5 +303,5 @@ def cmd_wave(root, p, args):
     print(f"{len(w['ready'])} ready, {w['could_run']} could run without colliding, "
           f"suggested lanes {w['suggested']}{note}, {w['left']} features left")
     if not w["chosen"] and not w["lanes"]:
-        print("nothing can start" if w["left"] else "everything is done")
+        print("nothing can start" if w["left"] else "everything is done" if w["model"] else "no features yet")
     return 0

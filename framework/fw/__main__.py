@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path[0] = str(Path(__file__).resolve().parent.parent)
 sys.dont_write_bytecode = True
 
-from fw import building, hooks, planning, project  # noqa: E402
+from fw import building, hooks, planning, project, setup  # noqa: E402
 from fw.core import Stop, find_root, load_project  # noqa: E402
 
 
@@ -27,6 +27,15 @@ def parser():
     a.add_argument("--unlock", action="store_true")
     a.add_argument("--lock", action="store_true")
 
+    a = sub.add_parser("init", help="write project.json and the scope rule")
+    a.add_argument("--name", required=True)
+    a.add_argument("--tier", required=True)
+    a.add_argument("--traits", help="comma separated")
+    a.add_argument("--signature", action="append")
+    a.add_argument("--fresh", action="store_true", help="own history in a clone of the framework")
+    a.add_argument("--settings", action="store_true", help="install the Claude settings")
+
+    sub.add_parser("scope", help="rewrite .claude/rules/scope.md from project.json")
     sub.add_parser("validate", help="check features, dependencies and build groups")
 
     a = sub.add_parser("wave", help="lanes to resume and features to start")
@@ -59,8 +68,10 @@ def main():
             return hooks.cmd_hook(root, args)
         if args.cmd == "doctor":
             return project.cmd_doctor(root, None, args)
+        if args.cmd == "init":
+            return setup.cmd_init(root, None, args)
         p = load_project(root)
-        return {"stage": project.cmd_stage, "validate": planning.cmd_validate,
+        return {"scope": setup.cmd_scope, "stage": project.cmd_stage, "validate": planning.cmd_validate,
                 "wave": planning.cmd_wave, "gate": building.cmd_gate,
                 "merge": building.cmd_merge}[args.cmd](root, p, args)
     except Stop as e:
