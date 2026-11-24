@@ -138,8 +138,7 @@ class Validate(Repo):
     def test_poc_brief_needs_no_features(self):
         self.project["tier"] = "poc"
         self.save()
-        self.write("docs/brief.md", "- SC-1 a
-")
+        self.write("docs/brief.md", "- SC-1 a\n")
         self.fw("validate")
 
     def test_done_needs_evidence(self):
