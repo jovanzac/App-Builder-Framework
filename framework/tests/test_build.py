@@ -32,6 +32,31 @@ class Resume(Repo):
         self.assertIn("could not save", self.fw("resume", "CAT-01", code=1))
         self.assertTrue((tree / "key.pem").exists())
 
+    def test_finished_lane_can_go_back(self):
+        tree = self.lane("CAT-01")
+        self.fw("resume", "CAT-01", "--back")
+        self.assertFalse(tree.exists())
+        self.git("worktree", "add", "-q", str(self.tmp / "again"), "feat/CAT-01-x")
+
+    def test_folder_in_use_still_frees_the_branch(self):
+        import os
+        import subprocess
+        import sys
+        if os.name != "nt":
+            self.skipTest("only Windows refuses to delete a folder in use")
+        # inside the repo, as the harness places them
+        tree = self.root / ".claude/worktrees/agent-1"
+        self.git("worktree", "add", "-q", "-b", "feat/CAT-01-x", str(tree))
+        self.write("src/a.py", "x = 1\n", tree)
+        holder = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"], cwd=tree)
+        try:
+            self.fw("resume", "CAT-01")
+            self.git("worktree", "add", "-q", str(self.tmp / "again"), "feat/CAT-01-x")
+            self.assertEqual(self.git("branch", "--show-current").stdout.strip(), "main")
+        finally:
+            holder.kill()
+            holder.wait()
+
     def test_unknown_and_finished_lanes(self):
         self.fw("resume", "NOPE-1", code=2)
         self.lane("CAT-01")

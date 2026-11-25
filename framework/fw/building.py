@@ -8,7 +8,7 @@ from pathlib import Path
 
 from fw.core import (ID, Stop, by_id, features_at, git, glob_regex, lanes,
                      load_project, log_decision, main_checkout, record, run_git,
-                     touched_modules, with_dependents)
+                     touched_modules, with_dependents, worktrees)
 from fw.planning import missing_evidence
 
 BUDGET = {"quick": 120, "affected": 480, "full": 1200}
@@ -162,6 +162,12 @@ def merge_lane(root, p, lane, waive):
     if p["tier"] != "poc":
         for f in lane.features:
             if f.status == "done" and (gone := missing_evidence(root, f, lane.branch)) and not waive:
+                # a verdict is given at the milestone, so a lane never waits for one
+                hard = [g for g in gone if "judge" not in g]
+                if not hard:
+                    print(f"  note: {f.id} says nothing about {', '.join(gone)}; look at it at the milestone")
+                    continue
+                gone = hard
                 raise Refused("evidence", f"{f.id} has no evidence for {', '.join(gone)}")
     tree = lane_tree(root, lane)
     logs = root / ".fw/logs" / lane.id
@@ -174,7 +180,7 @@ def merge_lane(root, p, lane, waive):
         raise Refused("gate", "no quick gate, so nothing proves this lane works")
     if quick == "failed" or run_gate(tree, merged_p, "affected", files, logs) == "failed":
         raise Refused("gate", "gate failed")
-    if dirt := git("status", "--porcelain", cwd=tree):
+    if dirt := git("status", "--porcelain", "--untracked-files=no", cwd=tree):
         raise Refused("gate", f"gates left changes behind: {dirt.splitlines()[0]}")
     name = f"{lane.id} {title.title if title else ''}".strip()
     r = run_git("merge", "--no-ff", "-q", "-m", f"merge: {name}", lane.branch, cwd=root)
@@ -210,7 +216,8 @@ def cmd_merge(root, p, args):
     p = load_project(root)
     if git("branch", "--show-current", cwd=root) != p["base"]:
         raise Stop(f"the main checkout must be on {p['base']}")
-    if dirt := git("status", "--porcelain", cwd=root):
+    # untracked leftovers are harmless: git refuses by itself if a merge would overwrite one
+    if dirt := git("status", "--porcelain", "--untracked-files=no", cwd=root):
         raise Stop(f"the main checkout has uncommitted changes: {dirt.splitlines()[0]}")
     if p["tier"] == "production" and not args.approved:
         raise Stop("production: merging needs the user's OK (then pass --approved)")
@@ -262,8 +269,8 @@ def cmd_resume(root, p, args):
     lane = next((x for x in lanes(root, p, features_at(root, p["base"])) if x.id == args.id), None)
     if not lane:
         raise Stop(f"no open lane for {args.id}")
-    if lane.state == "finished":
-        raise Stop(f"{args.id} is finished: merge it")
+    if lane.state == "finished" and not args.back:
+        raise Stop(f"{args.id} is finished: merge it, or send it back to a builder with --back")
     tree = lane.worktree
     if tree and tree.exists() and tree != root:
         if git("status", "--porcelain", cwd=tree):
@@ -272,7 +279,13 @@ def cmd_resume(root, p, args):
             if r.returncode:
                 raise Stop(f"could not save its work, nothing removed: {(r.stdout + r.stderr).strip()[:200]}", 1)
         run_git("worktree", "unlock", str(tree), cwd=root)
-        git("worktree", "remove", str(tree), cwd=root)
+        r = run_git("worktree", "remove", str(tree), cwd=root)
+        if r.returncode:
+            # Windows: a process still has the folder open. Free the branch, leave the folder.
+            # only inside a real worktree: without its .git file, git would act on the main checkout
+            if (tree / ".git").is_file() and lane.branch in worktrees(root):
+                git("checkout", "-q", "--detach", cwd=tree)
+            print(f"note: folder kept, something has it open: {tree}")
         run_git("branch", "-d", f"worktree-{tree.name}", cwd=root)
     run_git("worktree", "prune", cwd=root)
     print(f"resume {lane.id} on {lane.branch}")

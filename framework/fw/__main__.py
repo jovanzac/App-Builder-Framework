@@ -54,6 +54,7 @@ def parser():
 
     a = sub.add_parser("resume", help="save a stopped lane and free its branch")
     a.add_argument("id")
+    a.add_argument("--back", action="store_true", help="also a finished lane, to send it back to a builder")
 
     a = sub.add_parser("progress", help="write or serve the progress page")
     a.add_argument("--serve", action="store_true")

@@ -77,7 +77,7 @@ Full gates and a live run of the app, so you can try the milestone.
 
 - Needed: the user's verdict on `[judge]` items, after it is shown.
 - Helpful: device or browser to try.
-- Ends with: Gates, exits, verdicts, open problems. Next: `/app-ship`, `/app-change`, or `/app-plan` for the next milestone.
+- Ends with: Gates, exits, verdicts, open problems. Next: `/app-build` if the next milestone is already planned, else `/app-ship`, `/app-change` or `/app-plan`.
 
 ### /app-ship
 First deploy, later deploys, rollback.

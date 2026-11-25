@@ -138,7 +138,9 @@ def cmd_doctor(root, _, args):
         return 1
     has_base = run_git("rev-parse", "-q", "--verify", f"refs/heads/{p['base']}", cwd=main).returncode == 0
     line(has_base, f"base branch {p['base']}", "create it with a first commit")
-    line(not git("status", "--porcelain", cwd=main), "clean tree", "commit or stash first")
+    line(not git("status", "--porcelain", "--untracked-files=no", cwd=main), "clean tree", "commit or stash first")
+    if extra := git("ls-files", "--others", "--exclude-standard", "--directory", cwd=main):
+        line(False, "no untracked files", extra.splitlines()[0] + " (does not hold up a build)", hard=False)
     for level in ("quick", "affected", "full"):
         line(bool(p["gates"].get(level)), f"gate {level}", "missing in project.json",
              hard=level == "quick" and p["tier"] != "poc")

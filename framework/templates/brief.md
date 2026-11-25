@@ -10,6 +10,9 @@ What makes it great, not just done.
 What is stored, how sensitive, how much.
 
 ## Platforms and integrations
+## Constraints the user set
+In their words: budget, deadline, size, tools to use or avoid, limits on scope or number of features.
+
 ## Success criteria
 - SC-1 …
 

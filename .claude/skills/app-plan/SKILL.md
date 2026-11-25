@@ -14,6 +14,8 @@ Split the brief into features that can be built side by side.
 
 Ask the helpful ones in one short round, with the default you will use otherwise, then work.
 
+Constraints in the brief bind. If a good plan breaks one (more features than asked, a tool they refused), show both the plan within it and what it would cost to keep it, and let the user choose. Never exceed one silently.
+
 ## Steps
 1. **Features.** Default shape is a vertical slice (interface, logic, data, tests). Anything that can be shown working by itself is fine: an engine part, a pipeline stage, a model, a level.
 2. **Size** S (under half a day), M (about a day), or L for work that gets worse when cut up.
@@ -28,7 +30,7 @@ Ask the helpful ones in one short round, with the default you will use otherwise
 8. **Show:** milestones and what each lets them try, group map, how many lanes can run at once, the critical path, what more lanes would gain, what is deferred. Get a yes or changes.
 9. **After a yes:** `python framework/fw stage --advance --approved`, `git add -A`, commit `docs: plan`. Further milestones start at stage `plan` on their own.
 
-Write files with Write and Edit, not through the shell. File names use letters, digits and dashes only.
+Run commands from the project folder, plainly (`git add -A`, no `cd …  &&` or `git -C` in front: those need approval). Write files with Write and Edit, not through the shell. File names use letters, digits and dashes only.
 
 Short by default: a feature file is typically under 3 KB, longer when the feature needs it.
 

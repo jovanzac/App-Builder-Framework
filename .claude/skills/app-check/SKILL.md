@@ -20,4 +20,4 @@ disable-model-invocation: true
 7. All good and the user says so: `python framework/fw stage <M> --advance --approved`, commit `docs: check <M>`.
 
 ## Ends with
-Gates, exits, verdicts, open problems. Next: `/app-ship`, `/app-change`, or `/app-plan` for the next milestone.
+Gates, exits, verdicts, open problems. Next: `/app-build` if the next milestone is already planned, else `/app-ship`, `/app-change` or `/app-plan`.

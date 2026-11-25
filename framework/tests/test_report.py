@@ -111,6 +111,14 @@ class Guide(unittest.TestCase):
         named = set(re.findall(r"/(app-[a-z]+)", self.text + (REPO / "README.md").read_text(encoding="utf-8")))
         self.assertEqual(named - self.skills, set())
 
+    def test_limits_the_user_set_reach_later_sessions(self):
+        # pilot lesson: a limit said in /app-start was lost before /app-plan
+        head = "Constraints the user set"
+        self.assertIn(f"## {head}", (REPO / "framework/templates/brief.md").read_text(encoding="utf-8"))
+        self.assertIn(head, (REPO / ".claude/skills/app-start/SKILL.md").read_text(encoding="utf-8"))
+        for s in ("app-design", "app-plan"):
+            self.assertIn("Constraints in the brief bind", (REPO / f".claude/skills/{s}/SKILL.md").read_text(encoding="utf-8"))
+
     def test_it_is_current(self):
         r = subprocess.run([sys.executable, str(REPO / "framework/fw"), "guide", "--check"], cwd=REPO, capture_output=True)
         self.assertEqual(r.returncode, 0, r.stdout)

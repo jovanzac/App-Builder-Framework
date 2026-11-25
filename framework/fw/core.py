@@ -149,8 +149,8 @@ def parse_feature(path, text):
             if not value.endswith("]"):
                 problems.append(f"{key.strip()}: list must be on one line")
             value = [v.strip().strip("\"'") for v in value.strip("[]").split(",") if v.strip()]
-        else:
-            value = value.strip("\"'")
+        elif len(value) > 1 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
         meta[key.strip()] = value
     return Feature(path, meta, m[2], problems)
 

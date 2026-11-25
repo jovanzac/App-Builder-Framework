@@ -1,0 +1,58 @@
+# Handbook: how it works and why
+
+For people. What to run when is in `GUIDE.md`.
+
+## The idea
+
+Quality first, then room to build something great, then tokens. Scripts do what is mechanical, models do what needs judgement, and everything that matters is in files and git, so any step can start in a fresh session.
+
+Three kinds of rules: **protections** (no secrets in git; nothing pushed, deployed or bought without your yes; no force push; nothing unverified called done) never bend. **Quality floors** (evidence, reviews, milestone runs) can be raised freely; lowering one takes your OK and one line in the decision log. Everything else is a **default** you can step past.
+
+## Scale
+
+A tier (`framework/profiles/`) sets how much process and hardening you get, never how good the app may be. Traits (`framework/traits/`) add care only where the app needs it. `fw scope` compiles both, with the signature and dials, into `.claude/rules/scope.md`, the only one of these files a session loads. Dials in `project.json` raise one row for one module.
+
+## Files
+
+| File | Holds | Written by |
+|---|---|---|
+| `project.json` | tier, traits, stage per milestone, modules, gates, hotspots, models, deploy commands | commands, you |
+| `docs/brief.md` | the idea, limits you set, checkable success criteria (`SC-1`) | `/app-start` |
+| `docs/architecture.md`, `docs/deploy.md` | approach, hosting, your to-dos | `/app-design` |
+| `docs/plan.md` | milestones and build groups, each with an exit | `/app-plan` |
+| `docs/modules/<module>/features/` | one file per feature: the truth about it | `/app-plan`, builders |
+| `decisions.md` | why, append only | builders, commands |
+| `.fw/` | logs, gate results, merge history; not in git | `fw` |
+
+## project.json, the parts you may edit
+
+- `lanes`: `start` (how many), `staleMinutes` (quiet this long means stalled), `merge` (`local`, or `pr` to keep merges out of `fw`).
+- `models`: `routine`, `care` (care marks, size L, M0, and lanes that failed a gate twice), `plan`, `escalate`.
+- `modules`: globs per module, so gates know what was touched. A file in no module counts as touching all. `moduleDeps`: `{"web": ["auth"]}` means web is re-tested when auth changes.
+- `gates`: commands for `quick`, `affected`, `full`. `{modules}` is replaced by the touched ones. They run in the system shell.
+- `hotspots`: `{"glob", "do": "regenerate" or "relock", "run"}` for files every lane changes.
+- `deploy`: `run`, `smoke`, `rollback`.
+
+## A feature's life
+
+`planned` → a builder branches `feat/<ID>-…` in its own worktree → `done` on that branch → `fw merge` → `done` on base. Ready means every dependency is done on base. Two lanes never share a `touches` entry by default.
+
+Evidence: a `[test]` criterion needs a test whose name carries feature and number (`test_auth_02_ac_3_…`, or `AUTH-02 AC-3` in a title); `[measure]` and `[judge]` need a line under `## Evidence`. `fw merge` and `fw validate` look for it. It proves that something exists with that name, not that it is good: that is the reviewer's and your job.
+
+## Merging
+
+`fw merge`, per finished lane: merge base into the lane, settle hotspots, run `quick` and `affected`, merge into base with `--no-ff`, remove worktree and branch. It reruns everything itself because a lane's report is not evidence. Anything it cannot settle it leaves exactly as it was and names.
+
+Exit codes: 0 fine · 1 failed · 2 not possible as asked · 3 some lanes not merged, or gate missing · 4 base is red · 5 smoke test failed.
+
+## Agents
+
+`builder` (own worktree, calls the reviewers), `reviewer`, `security-reviewer`, `architect`. Lanes start at about 10k tokens; a full session measured 34 to 48k. `fw cost` reports tokens beside quality, from local transcripts.
+
+## Hooks
+
+Git: secrets, rewritten decision logs, non-UTF-8 docs, commit format, only docs and chores straight to base. Turn on with `fw doctor --fix`. Claude: one hook holds app code until the plan is approved (`fw stage --unlock` lifts it); it sees edits, not files written through a shell. It works once `framework/templates/settings.json` is installed as `.claude/settings.json`. These prevent accidents. They are not a security boundary.
+
+## Changing the framework in your project
+
+Add traits, stacks and skills freely; `fw upgrade` takes newer framework files, shows first, keeps what you changed, deletes nothing. `fw guide` refreshes the guide after adding a skill.

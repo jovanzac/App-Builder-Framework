@@ -24,10 +24,12 @@ Ask once, only if something is missing; often nothing is.
    - A lane that needs more tools than `builder` has: use a general agent with worktree isolation, and the text of `.claude/agents/builder.md`.
    - `--sessions`: give each lane the same brief as its own session instead, if the user's app can start them.
    - poc with one or two features: build here, no agents.
-5. **As each lane reports**, do not take its word: run `/app-finish` steps for it (`fw merge <ID>`). Attended: merge when the wave is in. `--auto`: merge each at once and start the next ready feature in the free place.
+5. **As each lane reports**, do not take its word: run the steps in `.claude/skills/app-finish/SKILL.md` for it (`fw merge <ID>`), conflicts included. Attended: merge when the wave is in. `--auto`: merge each at once and start the next ready feature in the free place.
 6. **A lane that failed** holds only its dependents. Same gate failed twice: `fw wave` moves it up a model. A costly question: put it under `## Questions`, carry on with the rest, ask at the end.
 
-**`--auto` stops** when nothing more can start, base is red, a milestone's last feature is merged (its turn to be tried), or this context is long: stop at a clean point and name `/app-build --auto` for a fresh session. Production never merges without the user's yes.
+A lane you started that still runs is not a reason to stop: wait for its report, however long (background lanes report by themselves).
+
+**`--auto` stops** when no lane runs and nothing more can start, base is red, a milestone's last feature is merged (its turn to be tried), or this context is long: stop at a clean point and name `/app-build --auto` for a fresh session. Production never merges without the user's yes.
 
 ## Ends with
 Per lane one line: merged, waiting or held, and why. Proposals and open questions. Next command, and `/clear` first if this session is long.

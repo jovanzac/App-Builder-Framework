@@ -167,7 +167,8 @@ def check(root, p):
         return errors, warnings, notes
     for f in feats.values():
         if f.status == "done" and p["tier"] != "poc" and (gone := missing_evidence(root, f)):
-            errors.append(f"{f.id}: done without evidence for {', '.join(gone)}")
+            for g in gone:
+                (warnings if "judge" in g else errors).append(f"{f.id}: done without evidence for {g}")
     return errors, warnings, rate_groups(feats, groups)
 
 

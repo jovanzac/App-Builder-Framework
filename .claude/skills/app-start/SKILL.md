@@ -26,13 +26,13 @@ Use AskUserQuestion where the answer is a choice, recommended option first; plai
 6. **Playback**: brief, tier, traits, signature, and assumptions with defaults. Ask for changes or approval. Say that approval also sets up the repo (next step) and whether Claude settings get installed: they turn ECC off here, guard pushes and secrets, and can be skipped.
 7. **After a yes:**
    - `python framework/fw init --name <name> --tier <tier> --traits a,b --signature "…"` (repeat `--signature`). Add `--fresh` when the folder holds only the framework (it keeps that history on branch `framework`), `--settings` if the user agreed. A trait with no file: write `framework/traits/<name>.md` first, in the same form, with them.
-   - Write `docs/brief.md` from `framework/templates/brief.md`: poc half a page, production up to three. Success criteria are `- SC-1 …`, each checkable. Drop headings that say nothing.
+   - Write `docs/brief.md` from `framework/templates/brief.md`: poc half a page, production up to three. Success criteria are `- SC-1 …`, each checkable. Drop headings that say nothing. Every limit or wish the user stated goes under *Constraints the user set* in their words: later commands run in fresh sessions and see only the files.
    - `python framework/fw stage --advance --approved`, then `git add -A` and commit `docs: brief`, so `project.json`, `CLAUDE.md` and the rules are in it too.
 8. **Rebuild or existing repo**: before step 3, read the old code (read only) into `docs/discovery.md`: inventory, behaviour to keep, gaps. Offer to make the old path read-only with a deny rule in `.claude/settings.json`. For an existing repo the framework's files must live in it: list what would be copied and get a yes first.
 
 **poc continues straight on.** Put the stack (from preferences), one line on how it runs or is hosted, and a checklist of the core path into the playback, so one yes covers all of it. Then advance the stage to `build` with `--advance --approved`, build the checklist, write the smoke test, run the app, and show the result. No other documents.
 
-Write files with Write and Edit, not through the shell; folders are made for you.
+Run commands from the project folder, plainly (`git add -A`, no `cd …  &&` or `git -C` in front: those need approval). Write files with Write and Edit, not through the shell; folders are made for you.
 
 ## Ends with
 The next command (`/app-design`; for poc, what to try) and that `/clear` first is fine, since everything is in files. Nothing is pushed.

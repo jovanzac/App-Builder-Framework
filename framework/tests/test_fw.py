@@ -331,6 +331,20 @@ class Merge(Repo):
         self.fw("merge", "CAT-01", "--waive", "demo only")
         self.assertIn("demo only", (self.root / "docs/decisions.md").read_text(encoding="utf-8"))
 
+    def test_judge_never_holds_a_lane(self):
+        self.add("CAT-01")
+        self.commit()
+        tree = self.lane("CAT-01")
+        self.write("docs/modules/cat/features/CAT-01-x.md", feature(
+            "CAT-01", status="done", body="- AC-1 [test] x\n- AC-2 [judge] calm\n"), tree)
+        self.commit("docs: judge", tree)
+        self.assertIn("says nothing about AC-2 [judge]", self.fw("merge"))
+        self.assertIn("note  CAT-01: done without evidence for AC-2 [judge]", self.fw("validate"))
+
+    def test_quoted_titles(self):
+        for raw, want in (('"My chores" view', '"My chores" view'), ('"All of it"', "All of it")):
+            self.assertEqual(core.parse_feature("p", f"---\nid: A-1\ntitle: {raw}\n---\n").title, want)
+
     def test_refuses_failing_or_missing_gate(self):
         self.project["gates"] = {"quick": [f'{PY} -c "raise SystemExit(1)"']}
         self.save()
@@ -354,9 +368,11 @@ class Merge(Repo):
         self.assertIn("still in progress", self.fw("merge", "CAT-01", code=3))
         self.assertIn("uncommitted", self.fw("merge", "ORD-01", code=3))
         self.assertTrue((tree / "stray.txt").exists())
-        self.write("dirt.txt", "x")
+        self.write("dirt.txt", "x")                              # untracked: no reason to stop
+        self.fw("merge", "CAT-01", code=3)
+        self.write("docs/plan.md", "changed")
         self.assertIn("uncommitted changes", self.fw("merge", code=2))
-        (self.root / "dirt.txt").unlink()
+        self.git("checkout", "-q", "docs/plan.md")
         self.git("checkout", "-qb", "other")
         self.assertIn("must be on main", self.fw("merge", code=2))
 
