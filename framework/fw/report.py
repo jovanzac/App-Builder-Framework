@@ -246,7 +246,7 @@ def wave_costs(root, home=None):
             if kind != "session" and label in of:
                 of[label]["in"] += sum(c[0] for c in calls)
                 of[label]["out"] += sum(c[1] for c in calls)
-    return waves
+    return [w for w in waves if w["in"]]       # planned but never started: not a wave
 
 
 def cmd_cost(root, p, args):

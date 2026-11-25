@@ -319,9 +319,11 @@ def cmd_wave(root, p, args):
         override(root, "suggested lane count", f"{args.lanes} instead of {w['suggested']}")
     extra = [t for t in p["lanes"].get("tools", []) if t not in ("docs", "browser")]
     if args.json:
-        if w["chosen"]:
-            record(root, result="wave", ids=[i.id for f in w["chosen"] for i in [f, *w["riders"][f.id]]],
-                   at=int(time.time()))
+        ids = [i.id for f in w["chosen"] for i in [f, *w["riders"][f.id]]]
+        waves = [h["ids"] for h in history(root) if h["result"] == "wave"]
+        # asked again before anything started: still the same wave
+        if ids and (not waves or waves[-1] != ids):
+            record(root, result="wave", ids=ids, at=int(time.time()))
         print(json.dumps({
             "stalled": [{"id": x.id, "branch": x.branch, "why": x.why,
                         "worktree": str(x.worktree) if x.worktree else None,

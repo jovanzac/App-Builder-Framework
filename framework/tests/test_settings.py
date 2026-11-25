@@ -210,6 +210,7 @@ class Waves(Repo):
         self.add("CAT-01", body="- AC-1 [test] a\n- AC-2 [test] b\n")
         self.commit()
         self.fw("wave", "--json")
+        self.fw("wave", "--json")                                # asking twice is one wave
         home, d = self.claude_home()
         (d / "s/subagents/a.meta.json").write_text('{"agentType": "builder"}')
         call = {"type": "assistant", "message": {"id": "m", "usage": {"input_tokens": 42_000, "output_tokens": 7_000}}}
@@ -246,6 +247,46 @@ class Shot(Repo):
         self.write("page.html", "<h1>hello</h1>")
         self.fw("shot", "page.html", "docs/evidence/a.png")
         self.assertEqual((self.root / "docs/evidence/a.png").read_bytes()[:4], b"\x89PNG")
+
+    def test_starts_the_app_and_stops_it(self):
+        if not browser():
+            self.skipTest("no browser here")
+        self.write("app.py", "import http.server, os, pathlib\n"
+                   "pathlib.Path(os.environ['DATA'], 'x').write_text('x')\n"
+                   "pathlib.Path('pid.txt').write_text(os.environ['PORT'])\n"
+                   "http.server.ThreadingHTTPServer(('127.0.0.1', int(os.environ['PORT'])), http.server.SimpleHTTPRequestHandler).serve_forever()\n")
+        self.project["run"] = {"cmd": f"{PY} app.py", "env": {"PORT": "{port}", "DATA": "{data}"}}
+        self.save()
+        self.fw("shot", "@", "docs/a.png")
+        self.assertTrue((self.root / "docs/a.png").exists())
+        import socket
+        with socket.socket() as s:
+            self.assertNotEqual(s.connect_ex(("127.0.0.1", int((self.root / "pid.txt").read_text()))), 0)
+
+    def test_cookie_and_true_phone_width(self):
+        if not browser():
+            self.skipTest("no browser here")
+        # reports the width and cookie it really saw
+        self.write("app.py", "import http.server, os, pathlib\n"
+                   "class H(http.server.BaseHTTPRequestHandler):\n"
+                   "    def do_GET(self):\n"
+                   "        with open('seen.txt', 'a') as f: f.write(f\"{self.path} {self.headers.get('Cookie')}\\n\")\n"
+                   "        self.send_response(200); self.send_header('Content-Type', 'text/html'); self.send_header('X-Frame-Options', 'DENY'); self.end_headers()\n"
+                   "        self.wfile.write(b'<script>fetch(\"/w?\" + innerWidth)</script>')\n"
+                   "    def log_message(self, *a): pass\n"
+                   "http.server.ThreadingHTTPServer(('127.0.0.1', int(os.environ['PORT'])), H).serve_forever()\n")
+        self.project["run"] = {"cmd": f"{PY} app.py", "env": {"PORT": "{port}"}}
+        self.save()
+        self.fw("shot", "@board", "a.png", "--cookie", "me=sam")
+        seen = (self.root / "seen.txt").read_text()
+        self.assertIn("/board me=sam", seen)
+        self.assertIn("/w?390 me=sam", seen)
+
+    def test_app_that_does_not_start(self):
+        self.fw("shot", "@", "a.png", code=2)
+        self.project["run"] = {"cmd": f'{PY} -c "raise SystemExit(3)"'}
+        self.save()
+        self.assertIn("did not come up", self.fw("shot", "@", "a.png", code=1))
 
     def test_local_only(self):
         for url in ("https://example.com/", "../outside.html", "missing.html"):

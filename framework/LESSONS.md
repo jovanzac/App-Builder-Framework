@@ -26,12 +26,21 @@ Labs and pilots were headless Claude Code runs on Windows, every role on Sonnet,
 | `.claude/rules/` is refused in unattended runs | Stack rules fall back to `docs/` and a link in `CLAUDE.md` |
 | A broken test file was committed because a pipe hid the exit code | Check exit codes with `pipefail` |
 
+## Found while closing the gaps
+
+| What happened | What changed |
+|---|---|
+| A saving was credited to lean lanes that mostly came from switching ECC off | Change one thing at a time when comparing |
+| Builders and `/app-check` could not start the app on a spare port, so nobody looked at the page | `run` in `project.json`; `fw shot @path file.png` starts, pictures and stops it |
+| Settings existed that nothing read | A test checks every template setting is used |
+| Asking for a wave twice counted it twice | Same features, same wave |
+
 ## Measured
 
 - Pilots: a poc page in one session; a chore rota web app (9 of 9 features, all gates pass); a duplicate-file tool (11 of 11, 100k files scanned warm in 25.7 s, 190 moves undone byte for byte in a check the builders never saw). One measurement was finished by hand. `/app-check` could not take screenshots or finish its walk unattended.
 - Rerun after the fix, "at most 5 features" gave exactly 5.
 - Lanes start at 8 to 10k tokens; reviewers at 6k; full sessions at 34k, or 48k with ECC.
-- Three small features: lean lanes cost 54% less than full sessions (ECC on) and passed the same hidden tests. One run, small features: it would show a large quality loss, not a small one. A medium `critical` feature passed hidden tests twice, with no full-session run to compare.
+- Three small features: lean lanes cost $0.36, full sessions $0.44 with ECC off and $0.79 with ECC on; all passed the same hidden tests. Turning ECC off saved more than lean lanes did. One run, small features: it would show a large quality loss, not a small one. A medium `critical` feature passed hidden tests twice, with no full-session run to compare.
 - Builders peaked between 13 and 76k, under the 120k target.
 - A usage limit stopped both pilots mid-build. Nothing was lost; the next session resumed.
 - `fw cost` agreed exactly with Claude Code's own totals for one session.

@@ -1,6 +1,6 @@
 # App framework: plan
 
-Status: PROPOSED, 2026-11-24, revised 2026-11-25 (quality first, limits made flexible, room to experiment, build groups, skill guide, questions up front). F0 measured (F0-RESULTS.md), F1 to F6 built, pilots run (framework/LESSONS.md). Open: your judgement of the pilots, then the v1 tag.
+Status: PROPOSED, 2026-11-24, revised 2026-11-25 (quality first, limits made flexible, room to experiment, build groups, skill guide, questions up front). F0 measured (F0-RESULTS.md), F1 to F6 built, pilots run (framework/LESSONS.md). Open: your judgement of the pilots, a hosted deploy, then the v1 tag.
 
 A repo you clone to start any project. Skills take you from idea, to design and deployment plan, to a parallel build, to shipping. The depth of everything adapts to the scale you pick.
 

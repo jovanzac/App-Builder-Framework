@@ -64,7 +64,8 @@ def parser():
     a.add_argument("--url", help="remember where the snapshot is published")
 
     a = sub.add_parser("shot", help="screenshot of a local page, with the browser already installed")
-    a.add_argument("url")
+    a.add_argument("url", help="@path starts the app from project.json; or a local address or file")
+    a.add_argument("--cookie", help="name=value, for signed-in pages")
     a.add_argument("out")
     a.add_argument("--size", default="390x844")
 

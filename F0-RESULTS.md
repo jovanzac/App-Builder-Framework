@@ -32,11 +32,12 @@ Full = one headless session per feature, ECC on, all tools. Lean = builder agent
 | Highest context in a builder | 16k | 59k |
 | Code | Same algorithms | Same algorithms; a few more test cases and docstrings |
 
-Lean cost 54% less and processed 70% fewer input tokens.
+Full sessions with ECC **off** were run later, same features: all hidden tests pass, $0.44, 0.98M input, starting at 33 to 35k.
+
+So against full sessions without ECC, lean lanes cost about 17% less and processed 40% fewer input tokens. Most of the difference to the column above (54% and 70%) comes from ECC being off, not from lean lanes.
 
 **How far this goes**
 - One valid run per side, small features. Everything passed, so the test has a ceiling: it would show a large quality loss, not a small one.
-- The gap mixes two changes, lean tools and ECC off. Full sessions with ECC off were not run.
 - T-02's lean report miscounted the existing tests (it said two, there is one). The code and tests were right. Reports are not evidence: gates must be rerun by script.
 - The full T-03 session mentioned a stale summary of an earlier session in its context. It had no visible effect.
 

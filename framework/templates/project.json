@@ -11,6 +11,7 @@
   "modules": {},
   "moduleDeps": {},
   "gates": { "quick": [], "affected": [], "full": [] },
+  "run": { "cmd": "", "env": {}, "ready": "/" },
   "hotspots": [],
   "progressUrl": null
 }

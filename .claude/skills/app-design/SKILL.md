@@ -35,7 +35,7 @@ Constraints in the brief bind: a choice that breaks one is shown as such and nee
 ## Writes, after the yes
 - `docs/architecture.md`, `docs/deploy.md` (choice, cost, constraints features must respect, the user's to-dos with the milestone that needs each).
 - `.claude/rules/stack-<name>.md`: distilled rules for this stack and this user, about 80 lines at most, with `paths:` front matter so it loads only for matching files. Link the full source instead of copying it. If writing there is refused, use `docs/stack-<name>.md`, link it from `CLAUDE.md`, and say so.
-- `project.json`: `modules` (globs), `moduleDeps`, `gates`, `hotspots`. Gates are commands that will exist after the skeleton; say so. Commands run in the system shell, so keep them portable.
+- `project.json`: `modules` (globs), `moduleDeps`, `gates`, `hotspots`, and for anything with pages `run`: `{"cmd": "…{port}…", "env": {"X_PORT": "{port}", "X_DB": "{data}/app.db"}, "ready": "/healthz"}` (`{port}` is a free port, `{data}` an empty folder). Gates are commands that will exist after the skeleton; say so. Commands run in the system shell, so keep them portable.
 - Unknown stack: write `framework/stacks/<name>.md` in the same form.
 - ADRs in `docs/adr/` (standard and up) for choices that are hard to reverse. Personal: entries in `docs/decisions.md`.
 - `python framework/fw stage --advance --approved`, `git add -A`, commit `docs: design`.

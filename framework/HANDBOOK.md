@@ -32,6 +32,7 @@ A tier (`framework/profiles/`) sets how much process and hardening you get, neve
 - `modules`: globs per module, so gates know what was touched. A file in no module counts as touching all. `moduleDeps`: `{"web": ["auth"]}` means web is re-tested when auth changes.
 - `gates`: commands for `quick`, `affected`, `full`. `{modules}` is replaced by the touched ones. They run in the system shell.
 - `hotspots`: `{"glob", "do": "regenerate" or "relock", "run"}` for files every lane changes.
+- `run`: `cmd`, `env`, `ready`: how `fw shot @path file.png` starts the app; `{port}` and `{data}` are filled in.
 - `deploy`: `run`, `smoke`, `rollback`.
 - `progressUrl`: where the progress snapshot is published (`fw progress --url`).
 
