@@ -54,7 +54,15 @@ Exit codes: 0 fine · 1 failed · 2 not possible as asked · 3 some lanes not me
 
 ## Agents
 
-`builder` (own worktree, calls the reviewers), `reviewer`, `security-reviewer`, `architect`. Lanes start at about 10k tokens; a full session measured 34 to 48k. `fw cost` reports tokens beside quality, from local transcripts.
+`builder` (own worktree, calls the others), `reviewer` (two independent ones on `critical`), `security-reviewer`, `architect` (designs and plans), `evaluator` (judges the running app, scores it, loops on `signature`). Lanes start at about 10k tokens; a full session measured 34 to 48k. `fw cost` reports tokens beside quality, from local transcripts.
+
+## Guides
+
+`framework/guides/` holds one-page guidance, and `guides/lang/` a page per language. `fw lens <ID>` picks the ones that fit a feature from its words and files; `fw lens` on a branch does it from the diff, with the review lenses. Nothing loads by default. ECC is not needed (`F7-PLAN.md` in the framework's own repo says what came from it).
+
+`docs/lessons.md` is the project's memory: one line per mistake worth not repeating (`fw lesson`), read by every lane.
+
+At merge, a **watch list** stops a lane that skipped or removed tests or dropped gate steps, until someone gives a reason (`--accept`, logged). Silenced checks, changed check settings and leftovers are shown.
 
 ## Hooks
 

@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path[0] = str(Path(__file__).resolve().parent.parent)
 sys.dont_write_bytecode = True
 
-from fw import building, hooks, planning, project, release, report, setup, shot  # noqa: E402
+from fw import building, hooks, lens, planning, project, release, report, setup, shot  # noqa: E402
 from fw.core import Stop, find_root, load_project  # noqa: E402
 
 
@@ -34,6 +34,7 @@ def parser():
     a.add_argument("--signature", action="append")
     a.add_argument("--fresh", action="store_true", help="own history in a clone of the framework")
     a.add_argument("--settings", action="store_true", help="install the Claude settings")
+    a.add_argument("--ecc-off", action="store_true", help="switch the ECC plugin off in this project")
 
     sub.add_parser("scope", help="rewrite .claude/rules/scope.md from project.json")
     sub.add_parser("validate", help="check features, dependencies and build groups")
@@ -52,6 +53,7 @@ def parser():
     a.add_argument("ids", nargs="*")
     a.add_argument("--approved", action="store_true", help="the user said yes (production)")
     a.add_argument("--waive", metavar="REASON", help="lower the evidence floor for one lane, logged")
+    a.add_argument("--accept", metavar="REASON", help="accept the watch list of one lane, logged")
 
     a = sub.add_parser("resume", help="save a stopped lane and free its branch")
     a.add_argument("id")
@@ -91,6 +93,12 @@ def parser():
     a.add_argument("--apply", action="store_true")
     a.add_argument("--branch", default="main")
 
+    a = sub.add_parser("lens", help="which guides and review lenses fit a feature, or this branch")
+    a.add_argument("id", nargs="?")
+
+    a = sub.add_parser("lesson", help="remember a mistake so no lane repeats it")
+    a.add_argument("text")
+
     a = sub.add_parser("hook", help="used by the git hooks")
     a.add_argument("name", choices=["pre-commit", "commit-msg"])
     a.add_argument("file", nargs="?")
@@ -114,7 +122,7 @@ def main():
         if args.cmd == "guide":
             return report.cmd_guide(root, None, args)
         p = load_project(root)
-        return {"deploy": release.cmd_deploy, "scale": release.cmd_scale, "upgrade": release.cmd_upgrade,
+        return {"lens": lens.cmd_lens, "lesson": lens.cmd_lesson, "deploy": release.cmd_deploy, "scale": release.cmd_scale, "upgrade": release.cmd_upgrade,
                 "progress": report.cmd_progress, "cost": report.cmd_cost, "scope": setup.cmd_scope, "stage": project.cmd_stage, "validate": planning.cmd_validate,
                 "wave": planning.cmd_wave, "gate": building.cmd_gate,
                 "merge": building.cmd_merge, "resume": building.cmd_resume, "note": building.cmd_note}[args.cmd](root, p, args)

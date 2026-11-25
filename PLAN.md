@@ -14,7 +14,7 @@ A repo you clone to start any project. Skills take you from idea, to design and 
 5. [Stages in detail](#5-stages-in-detail)
 6. [The build engine](#6-the-build-engine)
 7. [Token design](#7-token-design)
-8. [How ECC is used](#8-how-ecc-is-used)
+8. [ECC: not needed](#8-ecc-not-needed)
 9. [Progress tracking](#9-progress-tracking)
 10. [Guardrails](#10-guardrails)
 11. [Repo layout](#11-repo-layout)
@@ -76,7 +76,7 @@ Common ways agent-built projects go wrong, and what this framework does about ea
 7. **Ask first, then work.** A skill collects what it needs at the start, in one round, and asks only what changes the outcome (4.3). `/app-start`, whose job is asking, may take a few rounds.
 8. **Plan in rolling detail.** Enough to order and parallelise the next stretch of work. Later parts stay open to what you learn.
 9. **Prove it.** A criterion without evidence, or a milestone that was not run, is not done.
-10. **The framework stays small.** Its own parts: 10 user commands, 4 agents, 1 Claude hook, 1 CLI. This limits the framework only, never your app.
+10. **The framework stays small.** Its own parts: 10 user commands, 5 agents, 1 Claude hook, 1 CLI. This limits the framework only, never your app.
 
 ### 2.1 Three kinds of rules
 
@@ -549,7 +549,7 @@ Targets below are **signals, not limits**. Nothing is stopped, shortened or down
 | Growth inside a lane | Sensible feature sizes, quiet gates, targeted reads | Typically under 120k; L features more |
 | Always-loaded instructions | Short `CLAUDE.md` and `scope.md`, detail in linked files | About 2.5k |
 | Stack rules | One distilled file per stack, loaded by path, full pack a link away | About 2k per stack |
-| Skill and agent listings | `disable-model-invocation` on `/app-*`, ECC used by file instead of always listed | Near zero from us |
+| Skill and agent listings | `disable-model-invocation` on `/app-*`, guides read only when named | Near zero from us |
 | Feature plan | One short file, longer when needed | About 3 KB |
 | Orchestrator | Scripts do the work; short reports; fresh session per step | About 15k added per wave |
 | Planning before code | Just-in-time detail | See 3.2 |
@@ -572,28 +572,22 @@ F0 measured the starting context: see `F0-RESULTS.md`.
 
 ---
 
-## 8. How ECC is used
+## 8. ECC: not needed
 
-ECC offers planning skills, rule packs and reviewers, but listing all of it in every session costs context and attention.
+The framework stands on its own. What was worth keeping from ECC's planning, design, review and language guidance is distilled into short files that a step reads only when it needs them, chosen by `fw lens`. The full inventory and verdicts are in `F7-PLAN.md`. In short:
 
-**Approach: ECC as a library, not always on.**
+| Guide (`framework/guides/`) | Read by |
+|---|---|
+| `discovery` | `/app-start`, for vague ideas, rebuilds and existing repos |
+| `boundaries`, `data`, `security`, `interface`, `ml`, `languages` | `/app-design`, builders, reviewers (as lenses) |
+| `tests-errors` | `/app-plan` (criteria), builders, reviewers |
+| `release` | `/app-design`, `/app-check`, `/app-ship` |
+| `code`, `debugging`, `change`, `research`, `performance`, `ai`, `design`, `verify` | builders, reviewers, `/app-change`, `/app-check`, the `evaluator` |
+| `lang/*` (16 pages) | builders, reviewers, `/app-design` for stack rules |
 
-The whole ECC library (and any other skill or plugin you have) stays available at every stage. The table is the usual use.
-
-| Stage | ECC piece | How it reaches the project |
-|---|---|---|
-| Discovery | `spec-miner` | Read on demand for rebuilds |
-| Brief | `plan-prd` ideas | Distilled into the `/app-start` question set |
-| Design | `architecture-decision-records`, `hexagonal-architecture`, `contract-first`, `api-design`, `deployment-patterns` | Opened by file path only when the design needs one |
-| Design review | `architect` | Run once, standard and up |
-| Stack rules | `rules/<language>` packs | Distilled once, with your preferences, into `stack-*.md` |
-| Build | `tdd-workflow` | Distilled into the builder agent |
-| Review | `code-reviewer`, `security-reviewer` | Distilled into `.claude/agents/` (ECC is MIT licensed; notice kept) |
-| Any specialist need | Any ECC skill or reviewer (performance, accessibility, database, ML, language, motion, domain) | Opened by path as a skill, or given to `reviewer` as a lens |
-| Audit | `harness-audit`, `security-scan` | Run once on the framework itself, then per release |
-
-- The framework works without ECC installed. With it, design is richer.
-- Project settings turn the ECC plugin off by default so builds do not carry its listing or its hooks. One setting turns it back on for a project that benefits from it. **To verify in F0:** that a project-level `enabledPlugins: false` overrides your user-level `true`. If not, disable it per project through the plugin command.
+- ECC is MIT licensed; the notice is in `framework/NOTICE.md`.
+- ECC may be on or off. `/app-start` asks, apart from the safety settings. Off saves about 13k tokens at the start of each session; on keeps its listing, skills and hooks.
+- Any ECC skill, or other plugin, still works when it is on.
 
 ---
 
@@ -641,7 +635,7 @@ app_framework/
 ├─ .claude/
 │  ├─ settings.json              permissions, stage hook, plugin and worktree settings
 │  ├─ skills/app-*/SKILL.md      10 short commands
-│  ├─ agents/                    builder, reviewer, security-reviewer, architect
+│  ├─ agents/                    builder, reviewer, security-reviewer, architect, evaluator
 │  ├─ hooks/stage_gate.py
 │  └─ rules/                     generated: scope.md, stack-*.md
 ├─ .githooks/                    pre-commit, commit-msg
@@ -687,7 +681,7 @@ app_framework/
 }
 ```
 
-**CLI (`fw`)**: `init`, `scope`, `doctor`, `stage`, `validate`, `wave`, `gate`, `merge`, `resume`, `note`, `shot`, `progress`, `cost`, `guide`, `deploy`, `scale`, `upgrade`, `hook`. All print short text, force UTF-8, and run the same on Windows, macOS and Linux.
+**CLI (`fw`)**: `init`, `scope`, `doctor`, `stage`, `validate`, `wave`, `gate`, `merge`, `resume`, `note`, `lens`, `lesson`, `shot`, `progress`, `cost`, `guide`, `deploy`, `scale`, `upgrade`, `hook`. All print short text, force UTF-8, and run the same on Windows, macOS and Linux.
 
 ---
 
@@ -702,8 +696,9 @@ app_framework/
 | **F4 Visibility** | `fw progress` (live + snapshot), `fw cost`, `/app-status`, `GUIDE.md` and `fw guide` | Page matches git; cost matches transcripts; you can find the right skill for any scenario from the guide alone |
 | **F5 Ship and change** | `/app-ship`, `/app-change`, scale change, `fw upgrade` | One real deploy and one rollback |
 | **F6 Pilot** | One poc, one personal app, and one that is not a web app; fixes; handbook; tag `v1` | You judge the results good; every rule that got in the way removed or loosened; then targets in 7.1 met or revised |
+| **F7 Without ECC** | The capabilities that make ECC strong, distilled, routed by script and wired into the steps (`F7-PLAN.md`) | At least as good as ECC at building, reviewing and debugging on the same graded tasks, at lower cost; results written down |
 
-Order: F0 → F1 → (F2 and F3 in parallel) → F4 → F5 → F6. F1 to F3 already give a usable framework.
+Order: F0 → F1 → (F2 and F3 in parallel) → F4 → F5 → F6 → F7. F1 to F3 already give a usable framework.
 
 **F0 checks** (each has a fallback):
 
@@ -739,7 +734,7 @@ Order: F0 → F1 → (F2 and F3 in parallel) → F4 → F5 → F6. F1 to F3 alre
 |---|---|---|
 | 1 | Four tiers (poc, personal, standard, production) plus traits? | Yes |
 | 2 | Default lane runner | `agents` if F0 shows equal quality, with `--sessions` when you follow from your phone |
-| 3 | ECC as a library, off by default during builds, one setting to switch on | Yes |
+| 3 | ECC not needed, and its own switch in `/app-start` | Yes |
 | 4 | Preferences remembered across projects in your home folder | Yes |
 | 5 | Module docs in `docs/modules/` instead of beside the code | Yes |
 | 6 | First stack recipes | FastAPI + React, Next.js, Python service or CLI, Android |

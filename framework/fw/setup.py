@@ -69,7 +69,7 @@ def cmd_init(root, _, args):
             git("remote", "rename", "origin", "framework", cwd=root)
         git("branch", "-m", old, "framework", cwd=root)
         git("checkout", "-q", "--orphan", "main", cwd=root)
-        for name in ("PLAN.md", "F0-RESULTS.md", "CLAUDE.md"):
+        for name in ("PLAN.md", "F0-RESULTS.md", "F7-PLAN.md", "CLAUDE.md"):
             if (root / name).exists():
                 git("rm", "-q", "-f", "--", name, cwd=root)
     p = json.loads((KIT / "templates/project.json").read_text(encoding="utf-8"))
@@ -82,6 +82,12 @@ def cmd_init(root, _, args):
         (root / "CLAUDE.md").write_text(CLAUDE_MD.format(name=args.name), encoding="utf-8", newline="\n")
     if args.settings and not (root / ".claude/settings.json").exists():
         shutil.copy(KIT / "templates/settings.json", root / ".claude/settings.json")
+    if args.ecc_off:
+        f = root / ".claude/settings.json"
+        s = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+        s.setdefault("enabledPlugins", {})["ecc@ecc"] = False
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(s, indent=2) + "\n", encoding="utf-8", newline="\n")
     if (root / ".githooks").exists():
         git("config", "core.hooksPath", ".githooks", cwd=root)
     if args.fresh:

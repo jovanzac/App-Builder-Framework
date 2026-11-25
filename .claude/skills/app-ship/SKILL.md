@@ -11,6 +11,7 @@ disable-model-invocation: true
 - **Helpful:** release notes, timing.
 
 ## Steps
+   First deploy, standard and up: read `framework/guides/release.md`.
 1. **Pre-flight:** base checked out and clean, `python framework/fw gate full` green, to-dos for this milestone done, secrets present (check names, never print values), backup where the tier needs it. Anything missing: list it and stop; offer what can be done meanwhile.
 2. **First deploy:** set up what `docs/deploy.md` chose. Accounts, payment and secret values are the user's to enter. Put the commands in `project.json`: `"deploy": {"run": "…", "smoke": "…", "rollback": "…"}`. Standard and up: CI does the deploy; commit its workflow.
 3. **Ask for the go-ahead**, showing what (commit and changes since last), where, cost, how it is undone. One go-ahead covers one deploy.

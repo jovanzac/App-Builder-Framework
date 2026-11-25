@@ -513,6 +513,16 @@ class Init(Repo):
         self.assertTrue((self.root / ".claude/settings.json").exists())
         self.init("--tier", "poc", code=2)
 
+    def test_ecc_is_a_choice_of_its_own(self):
+        f = self.root / ".claude/settings.json"
+        self.init("--tier", "poc", "--settings")
+        self.assertNotIn("ecc", f.read_text(encoding="utf-8"))
+        self.assertIn("stage_gate", f.read_text(encoding="utf-8"))
+        (self.root / "project.json").unlink()
+        f.unlink()
+        self.init("--tier", "poc", "--ecc-off")
+        self.assertEqual(json.loads(f.read_text(encoding="utf-8")), {"enabledPlugins": {"ecc@ecc": False}})
+
     def test_poc_gets_only_the_guard(self):
         self.init("--tier", "poc", "--traits", "payments")
         scope = (self.root / ".claude/rules/scope.md").read_text(encoding="utf-8")

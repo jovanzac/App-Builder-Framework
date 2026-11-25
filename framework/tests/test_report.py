@@ -119,6 +119,10 @@ class Guide(unittest.TestCase):
         for s in ("app-design", "app-plan"):
             self.assertIn("Constraints in the brief bind", (REPO / f".claude/skills/{s}/SKILL.md").read_text(encoding="utf-8"))
 
+    def test_works_without_ecc(self):
+        for f in [*(REPO / ".claude").rglob("*.md")]:
+            self.assertNotRegex(f.read_text(encoding="utf-8"), r"\becc:|plugins/cache", f)
+
     def test_it_is_current(self):
         r = subprocess.run([sys.executable, str(REPO / "framework/fw"), "guide", "--check"], cwd=REPO, capture_output=True)
         self.assertEqual(r.returncode, 0, r.stdout)

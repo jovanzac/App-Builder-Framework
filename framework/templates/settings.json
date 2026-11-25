@@ -1,6 +1,5 @@
 {
   "worktree": { "baseRef": "head" },
-  "enabledPlugins": { "ecc@ecc": false },
   "permissions": {
     "ask": [
       "Bash(git push *)", "PowerShell(git push *)",

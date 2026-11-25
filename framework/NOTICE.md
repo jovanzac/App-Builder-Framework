@@ -1,6 +1,6 @@
 # Notice
 
-Parts of `.claude/agents/reviewer.md` are distilled from the code-reviewer agent of ECC.
+Parts of `.claude/agents/reviewer.md` and of `framework/guides/` are distilled from skills and agents of ECC.
 
 MIT License
 

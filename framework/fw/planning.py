@@ -9,6 +9,8 @@ from fw.core import (CARE, ID, KINDS, LANES, STATUSES, Stop, by_id, dial, featur
                      features_in_tree, group_number, history, lanes, load_plan, override,
                      record, setting_problems)
 
+from fw import lens
+
 
 # ---------- dependency graph ----------
 
@@ -242,6 +244,12 @@ def model_for(p, f, past, milestone):
     return p["models"].get("care" if hard else "routine", "opus" if hard else "sonnet")
 
 
+def guide_paths(root, p, f):
+    guides, langs, _ = lens.for_feature(root, p, f)
+    return [f"framework/guides/{g}.md" for g in guides] + [f"framework/guides/lang/{x}.md" for x in langs
+                                                          if lens.exists(f"lang/{x}.md")]
+
+
 def needs_review(p, f):
     """Whether the lane calls the reviewer itself."""
     return bool(f.care) or dial(p, "review", f.module) in ("standard", "production")
@@ -333,7 +341,8 @@ def cmd_wave(root, p, args):
             "finished": [x.id for x in w["lanes"] if x.state == "finished"],
             "start": [{"id": f.id, "title": f.title, "file": f.path, "branch": branch_for(f),
                        "model": w["model"][f.id], "care": f.care, "size": f.size,
-                       "review": needs_review(p, f),
+                       "review": needs_review(p, f), "reviewers": 2 if "critical" in f.care else 1,
+                       "guides": guide_paths(root, p, f),
                        "with": [{"id": x.id, "file": x.path} for x in w["riders"][f.id]]}
                       for f in w["chosen"]],
             "runner": p["lanes"].get("runner", "agents"),

@@ -64,11 +64,11 @@ class Resume(Repo):
 
 
 class Agents(unittest.TestCase):
-    def test_four_agents_and_reviewers_cannot_edit(self):
+    def test_five_agents_and_reviewers_cannot_edit(self):
         files = {f.stem: f.read_text(encoding="utf-8") for f in (REPO / ".claude/agents").glob("*.md")}
-        self.assertEqual(set(files), {"builder", "reviewer", "security-reviewer", "architect"})
+        self.assertEqual(set(files), {"builder", "reviewer", "security-reviewer", "architect", "evaluator"})
         self.assertIn("isolation: worktree", files["builder"])
-        for name in ("reviewer", "security-reviewer", "architect"):
+        for name in ("reviewer", "security-reviewer", "architect", "evaluator"):
             tools = next(x for x in files[name].splitlines() if x.startswith("tools:"))
             self.assertNotIn("Edit", tools)
             self.assertNotIn("Write", tools)

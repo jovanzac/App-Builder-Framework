@@ -11,7 +11,7 @@ disable-model-invocation: true
 - **Helpful:** urgency, an example of the wrong behaviour.
 
 ## Steps
-Say which kind it is and what it will touch; ask only if that is unclear or costly.
+Say which kind it is and what it will touch, from evidence (`framework/guides/change.md`, the impact part); ask only if that is unclear or costly. Bugs: `framework/guides/debugging.md`. When done, compare the diff with that list.
 
 | Kind | Path |
 |---|---|
@@ -20,6 +20,7 @@ Say which kind it is and what it will touch; ask only if that is unclear or cost
 | Changed rule | Update criteria in the affected features, set them to `planned`, log the decision, `/app-build` |
 | New feature | New feature file and group in `docs/plan.md`, `fw validate`; the next wave picks it up |
 | Design change | ADR (or decision entry) superseding the old one, list of affected features, the user's OK, then as above |
+| Refactor (behaviour stays) | `framework/guides/change.md`: pin behaviour with tests where thin, small green steps on a branch, no behaviour change in the same commit |
 | Scale | `python framework/fw scale <tier>` shows the gap. Turn it into ordinary features with the user, then `python framework/fw scale <tier> --apply` after their OK |
 
 - A lane already building an affected feature: tell the user; let it finish or stop it, their choice.

@@ -26,10 +26,12 @@ Constraints in the brief bind. If a good plan breaks one (more features than ask
    Very large products: give features a `track:` (mobile, platform, data), each with its own waves (`python framework/fw wave --track mobile`).
 5. **Build groups.** Prerequisites first and small. Where features meet, one small feature fixes the contract, then both sides go at once. Different places per feature. Short chains. Groups form a graph, not a queue. If the app is naturally sequential, leave it so.
 6. **Write** `docs/plan.md` (milestones and groups with exits, from `framework/templates/plan.md`) and, for the next one or two milestones, a file per feature from `framework/templates/feature.md` at `docs/modules/<module>/features/<ID>-<slug>.md`. Later milestones stay one line per entry, with `covers: SC-…` where they carry a success criterion. Add `docs/modules/<module>/MODULE.md` (personal and up), and module `decisions.md` (standard and up).
+   - Walk the edges in `framework/guides/tests-errors.md` while writing criteria.
    - Criteria say what is true for whom, not how to code it. `[test]` unless it needs `[measure]` (with a number) or `[judge]` (look, feel, fun, writing).
    - `touches` names modules or files a lane would change; it decides what can run together. Too broad makes everything sequential.
    - Resolve small questions with a stated default; ask the user only the costly ones, in one batch.
 7. `python framework/fw validate`, fix errors, and reconsider groups marked SLOW. Then `python framework/fw wave` after committing on base to see what would start.
+   Standard and up, or any `critical`: the `architect` agent attacks the plan before you show it (missing features, criteria that cannot fail, wrong order, hidden coupling). Fix what is right.
 8. **Show:** milestones and what each lets them try, group map, how many lanes can run at once, the critical path, what more lanes would gain, what is deferred. Get a yes or changes.
 9. **After a yes:** `python framework/fw stage --advance --approved`, `git add -A`, commit `docs: plan`. Further milestones start at stage `plan` on their own.
 

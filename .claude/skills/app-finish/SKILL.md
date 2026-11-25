@@ -16,6 +16,7 @@ disable-model-invocation: true
    - `conflict`: open only the named files in the lane's worktree. Merge base there, keep both intentions, run `fw gate quick`, commit, merge again. Wording, comments, docs, imports, formatting: just settle it. Only a conflict about what the app does, where both cannot be kept, is the user's choice: show both sides in a few lines, and carry on with the other lanes.
    - `gate`: read the log the script names. A small, certain fix is made in the lane's worktree; otherwise back to a builder through `/app-build`.
    - `evidence`: the criterion is not proven. Back to a builder on the same branch, after `python framework/fw resume <ID> --back` has freed it. `--waive` only with the user's yes.
+   - `watch`: the lane made checks weaker (skipped or removed tests, fewer gate steps). Look at why. Renamed or moved tests, or a reason that holds: `--accept "why"`. Otherwise back to a builder. `look:` lines are worth reading, not a stop.
    - `unfinished`: say what is missing.
    - Base is red: fix that before anything else.
 3. **Review.** Personal: when a group's last feature merged, one `reviewer` on the group's merged diff. Standard and up: lanes were reviewed; check that the reports say so, and run the missing ones. Critical and high findings become fixes now (short branch) or features.

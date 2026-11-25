@@ -10,6 +10,7 @@ from fw.core import (ID, Stop, by_id, dial, features_at, git, glob_regex, lanes,
                      load_project, log_decision, main_checkout, override, record, run_git,
                      touched_modules, with_dependents, worktrees)
 from fw.hooks import tracked_secrets
+from fw.lens import watch
 from fw.planning import missing_evidence
 
 BUDGET = {"quick": 120, "affected": 480, "full": 1200}
@@ -162,7 +163,7 @@ def lane_tree(root, lane):
     return tree
 
 
-def merge_lane(root, p, lane, waive):
+def merge_lane(root, p, lane, waive, accept=None):
     title = by_id(lane.features).get(lane.id)
     unfinished = [f.id for f in lane.features if f.status == "in-progress"]
     if unfinished:
@@ -184,6 +185,11 @@ def merge_lane(root, p, lane, waive):
     base = p["base"]
     sync(tree, p, base)
     files = sorted(touched_by(tree, base, "HEAD"))
+    hard, soft = watch(tree, base)
+    for x in soft[:8]:
+        print(f"  look: {x}")
+    if hard and not accept:
+        raise Refused("watch", "checks may be weaker: " + "; ".join(hard[:4]))
     merged_p = load_project(tree)
     quick = run_gate(tree, merged_p, "quick", files, logs)
     if quick == "missing" and not waive:
@@ -205,6 +211,11 @@ def merge_lane(root, p, lane, waive):
         log_decision(root, f"{lane.id} · merged with a lowered floor", waive)
         git("add", "docs/decisions.md", cwd=root)
         git("commit", "-q", "-m", f"docs: waiver for {lane.id}", cwd=root)
+    if accept and hard:
+        override(root, "weaker checks need a reason", lane.id)
+        log_decision(root, f"{lane.id} · watch list accepted", f"{accept} ({'; '.join(hard[:4])})")
+        git("add", "docs/decisions.md", cwd=root)
+        git("commit", "-q", "-m", f"docs: watch list accepted for {lane.id}", cwd=root)
     clean_up(root, lane, tree)
     return files
 
@@ -276,8 +287,8 @@ def cmd_merge(root, p, args):
     for n in args.ids:
         if not re.fullmatch(ID, n):
             raise Stop(f"not a feature id: {n}")
-    if args.waive and len(args.ids) != 1:
-        raise Stop("--waive works on exactly one named feature")
+    if (args.waive or args.accept) and len(args.ids) != 1:
+        raise Stop("--waive and --accept work on exactly one named feature")
     found = lanes(root, p, features_at(root, p["base"]))
     if args.ids:
         chosen = [x for x in found if x.id in args.ids]
@@ -293,7 +304,7 @@ def cmd_merge(root, p, args):
     for lane in chosen:
         print(f"{lane.id} ({lane.branch})")
         try:
-            merge_lane(root, p, lane, args.waive)
+            merge_lane(root, p, lane, args.waive, args.accept)
         except Refused as e:
             bad += 1
             record(root, id=lane.id, result=e.result, at=int(time.time()))
