@@ -7,7 +7,7 @@ A repo you clone to start any project. Skills take you from idea, to design and 
 **Order of priorities:** quality, then room to build something great, then tokens. Tokens are saved by removing waste, never by removing thinking, checking or ambition.
 
 **Contents**
-1. [What the family tree project taught us](#1-what-the-family-tree-project-taught-us)
+1. [Design lessons](#1-design-lessons)
 2. [Principles](#2-principles)
 3. [Scale tiers and traits](#3-scale-tiers-and-traits)
 4. [How you use it](#4-how-you-use-it)
@@ -23,50 +23,45 @@ A repo you clone to start any project. Skills take you from idea, to design and 
 
 ---
 
-## 1. What the family tree project taught us
+## 1. Design lessons
 
-Sources: the skills, hooks, project rules, templates and main planning docs, sample modules, git history, and the token records of your local family tree sessions (7,630 model calls). App code was not read.
+Common ways agent-built projects go wrong, and what this framework does about each.
 
-### 1.1 What worked and is kept
+### 1.1 Practices it builds on
 
-| Practice | Why it worked |
+| Practice | Why |
 |---|---|
-| All state lives in git (status in the plan header, lane branches, worktrees) | Any command can run in a fresh session. Survived usage limits, lost connections and `/clear` |
-| `/build-wave` → `/feature-build` → `/wave-finish` | 97 launch features in about 8 calendar days (14–23 Nov), with 18 committed question batches |
-| Waves computed from dependencies, longest chain first, not from group order | Groups marked progress and exits without holding features back. Here they are kept and planned for parallel work from the start (5.4, 6.2) |
-| Worktree per lane, lanes never merge | Parallel work without stepping on each other |
-| Module docs: `MODULE.md`, append-only `decisions.md`, one plan per feature | A lane reads a few small files instead of the codebase |
-| Acceptance criteria are the tests (`test_ac_3_…`) | "Done" is checkable by grep |
-| Open questions settled in one batch per wave, defaults first | Lanes never stop to ask |
-| Cheaper model for lanes, stronger model only for risky features | Large share of work on Sonnet |
-| `wave.py` and `progress.py` as scripts | Planning a wave and refreshing the page cost almost no tokens |
-| ADRs for hard-to-reverse choices, `decisions.md` for the rest | Clear, traceable reasoning |
-| One task runner with one `check` entry point | Same gates locally and in lanes |
-| Deployment-readiness list cited by every feature | Deployment rules applied while building, not after |
-| Adversarial architecture review before planning | A second opinion before 120 plans were based on it |
+| All state in git and files (status in feature files, lane branches, worktrees) | Any command can run in a fresh session, and survives usage limits, lost connections and `/clear` |
+| Work computed from dependencies, longest chain first | Groups mark progress and exits without holding features back |
+| A worktree per lane, lanes never merge themselves | Parallel work without stepping on each other |
+| Module docs: `MODULE.md`, append-only `decisions.md`, one file per feature | A lane reads a few small files instead of the codebase |
+| Acceptance criteria are the tests | "Done" is checkable by search |
+| Open questions settled in one batch, defaults first | Lanes do not stop to ask |
+| Lighter model for routine lanes, stronger for risky ones | Cost follows difficulty |
+| Scripts plan waves and refresh progress | Mechanical steps cost no tokens |
+| One task runner with the same gates everywhere | No surprises between local and lane |
+| Deployment rules applied while building | Not discovered at the end |
 
-### 1.2 What cost time or tokens, and the fix
+### 1.2 Problems, and the answer here
 
-| # | Observed | Fix in this framework |
+| # | Problem | Answer |
 |---|---|---|
-| L1 | **Scale was decided last.** 120 detailed plans were written for a team-sized service (6 Nov), then trimmed by ADR-0025 (14 Nov) with a "Lean scope" section overriding each plan | Scale is the first question. Plans are only ever written at the right depth |
-| L2 | **Plans written up front and long.** The 128 feature plans now total 1.4 MB (about 11 KB each); 27,000 lines of Markdown came before the first build wave, and parts went stale | Short feature file: goal and acceptance criteria, longer only where the feature needs it. Technical detail is worked out by the builder against real code |
-| L3 | **468 open questions**, 295 addressed to you | Ask only what changes the outcome, with a typical count per tier. Everything else is a stated assumption you can veto |
-| L4 | **Lane sessions started at 81–95k tokens** before any work. Average context per lane call was about 175k, so **roughly half of everything re-read was the fixed floor** | Lanes run as agents that carry only the tools the work needs. Reviewer agents in the same project started at **17–24k** |
-| L5 | **Tool output dominated the rest.** Shell results were about 3.2M tokens against 0.5M for the file-read tool | Gates run through a wrapper: full log to disk, a few lines to the model |
-| L6 | **Rule packs.** A full-stack lane could pull in about 65 KB (roughly 16k tokens) of mostly generic React, web, TypeScript and Python rules | One distilled rule file per stack, about 80 lines |
-| L7 | **The orchestrator did mechanical work.** Main-checkout sessions (planning plus merging) were about 30% of re-read tokens | Sync, known conflicts, gates, merge, clean-up become a script. The model only handles real conflicts |
-| L8 | **Decisions had a relay**: lane writes bullets, wave-finish re-logs each one, a checker verifies it | `merge=union` on `decisions.md` and no sequence numbers, so lanes append directly |
-| L9 | **Slow gates.** Full check took 15–25 min (integration tests ran twice). One integration run took 95 min | Three gate levels with a time budget. Each test runs once |
-| L10 | **Backend and frontend plans were split**, then rejoined in one lane | One vertical-slice feature, one file |
-| L11 | **Shared hotspots.** Three lanes each raised the same i18n size cap. Migrations and registries clashed | Each feature declares what it `touches`; overlapping lanes are not scheduled together. Skeleton uses per-module registration |
-| L12 | **Guard hooks parsed shell text** (about 15 KB plus tests) and, like ECC's fact-forcing gates, sometimes blocked legitimate work | Native git hooks plus permission deny rules. One small Claude hook |
-| L13 | **Lanes stalled** on usage limits and lost connections, some ended while reviewers were still running, and lanes were invisible on your remote device | `fw doctor` before the first wave. Resuming stalled lanes is the first step of every build |
-| L14 | **You asked to run the app locally and try the features only after all of them were built** | Every milestone ends with a live run you can click through |
-| L15 | **Provider, domain and email were still yours to set up at the end** | The deploy plan lists your to-dos with the milestone that needs them |
-| L16 | Parts of the kit were hardly used. Claude invoked `ecc:prp-plan` once across the monorepo sessions (typed commands not counted) | Only the path actually used is kept |
-
-> Token figures come from your local transcripts. They measure re-read (cache-read) volume, which is the bulk of token traffic but is cheaper per token than fresh input.
+| 1 | Scale is decided last, so plans are trimmed after they are written | Scale is the first question |
+| 2 | Long plans are written up front and go stale | Short feature files; detail is worked out against real code |
+| 3 | Too many questions | Ask only what changes the outcome. The rest is a stated assumption you can veto |
+| 4 | Sessions carry a large context before any work starts | Lanes run as agents with only the tools the work needs |
+| 5 | Tool output dominates context | Gates run through a wrapper: full log to disk, a few lines to the model |
+| 6 | Generic rule packs fill context | One distilled rule file per stack |
+| 7 | The model does mechanical merging | A script syncs, settles known conflicts, gates, merges and cleans up |
+| 8 | Decisions are relayed and renumbered between logs | `merge=union` and no sequence numbers, so lanes append directly |
+| 9 | Slow gates run the same tests twice | Three levels with a time budget |
+| 10 | Backend and frontend are planned apart and rejoined | One vertical slice, one file |
+| 11 | Parallel lanes edit the same hotspots | Features declare what they `touch`; per-module registration |
+| 12 | Hooks that parse shell text block legitimate work | Native git hooks and permission rules, one small Claude hook |
+| 13 | Lanes stall unnoticed | Resuming stalled lanes is the first step of every build |
+| 14 | Nobody runs the app until everything is built | Every milestone ends with a live run |
+| 15 | Hosting set-up is discovered at the end | The deploy plan lists your to-dos with the milestone that needs each |
+| 16 | Parts of a kit go unused | Only the path actually used is kept |
 
 ---
 
@@ -99,7 +94,7 @@ Every number in this plan is a default unless it is listed as a protection or a 
 
 ### 3.1 Why tiers alone are not enough
 
-Family tree was "personal" in scale but needed strict permissions and care with personal data. A single scale forces a choice between overkill and unsafe. So:
+A small app for a few people can still need strict permissions and care with personal data. A single scale forces a choice between overkill and unsafe. So:
 
 - A **tier** sets the default depth.
 - **Traits** raise depth only where the app needs it.
@@ -125,7 +120,7 @@ A tier sets how much *hardening and process* you get. It never sets how good, am
 | Data safety | None | Backup if data matters | Backup + restore test | Backup, restore drills, migration safety |
 | Monitoring | None | Uptime + error tracker (free) | + structured logs, alerts | + metrics, SLOs, on-call runbook |
 
-Each tier is one short file with three lists: **Always**, **Not unless the idea needs it**, **Defaults for open questions**. This is `lean.md` from family tree, chosen up front instead of retrofitted. The middle list stops accidental extras (say, a message queue in a notes app). If the brief calls for one of those things, it goes in.
+Each tier is one short file with three lists: **Always**, **Not unless the idea needs it**, **Defaults for open questions**. The middle list stops accidental extras (say, a message queue in a notes app). If the brief calls for one of those things, it goes in.
 
 Lane counts grow with the project: `fw wave` suggests more lanes while merges stay clean and fewer when they clash.
 
@@ -143,8 +138,6 @@ Lane counts grow with the project: `fw wave` suggests more lanes while merges st
 | `i18n` | Per-module string files, key parity check |
 
 At **poc**, a trait adds a warning and one guard (for example "test data only"), nothing else. With real money or real personal data, the skill recommends moving up, and those two guards stay on whatever the tier.
-
-Family tree in these terms: `personal` + `accounts` + `sensitive-data` + `i18n`.
 
 ### 3.4 Changing scale later
 
@@ -387,7 +380,7 @@ How `/app-plan` makes groups fast:
 - **Agree the contract, then split.** Where features meet, one small feature first fixes the shared interface (API schema, events, types, component props). Both sides then build against it at once instead of waiting for each other.
 - **Different places.** Features in a group touch different modules or files. If two collide, one moves or the boundary changes.
 - **Short chains.** Long dependency chains are broken where they can be, since the longest chain sets the earliest possible finish.
-- **Groups form a graph, not a queue.** Family tree's groups were a chain. Here, groups that do not depend on each other run together.
+- **Groups form a graph, not a queue.** Groups that do not depend on each other run together.
 
 `fw validate` rates each group (how many features can start together, longest chain, collisions) and points out the ones that would build slowly, with the reason. The shape serves the app: if a design is naturally sequential, it stays so.
 
@@ -526,8 +519,8 @@ Commands are set per stack in `project.json`; the levels are the same everywhere
 
 | Runner | Starting context | Good | Not so good |
 |---|---|---|---|
-| **agents** (recommended default) | About 20k expected (reviewers measured 17–24k) | Cheapest, one window, results return by themselves | Lives inside your session; one row on your phone |
-| **sessions** | 81–95k measured | Visible and steerable on a remote device, outlives the parent | About four times the starting context |
+| **agents** (recommended default) | 8 to 10k measured (F0) | Cheapest, one window, results return by themselves | Lives inside your session; one row on your phone |
+| **sessions** | 34 to 48k measured (F0) | Visible and steerable on a remote device, outlives the parent | About four times the starting context |
 | **headless** (later) | To be measured | Fresh process per wave, fully unattended loop | Less visible |
 
 Same builder instructions for all. Set `runner` in `project.json`, or `/app-build --sessions` when you want to follow lanes remotely. Interrupted lanes resume from their branch under any runner. `agents` becomes the default only if F0 shows the results are as good as full sessions.
@@ -550,18 +543,18 @@ Targets below are **signals, not limits**. Nothing is stopped, shortened or down
 
 ### 7.1 Where the tokens go, and what we do
 
-| Cost | Measured in family tree | Countermeasure | Target |
-|---|---|---|---|
-| Lane starting context | 81–95k | Agents with the needed tools only | About 25k, more with extra tools |
-| Growth inside a lane | Peaks of 125–385k | Sensible feature sizes, quiet gates, targeted reads | Typically under 120k; L features more |
-| Always-loaded instructions | Not measured separately | Short `CLAUDE.md` and `scope.md`, detail in linked files | About 2.5k |
-| Stack rules | Up to 16k in a full-stack lane | One distilled file per stack, loaded by path, full pack a link away | About 2k per stack |
-| Skill and agent listings | About 12k tokens for skills, 6–7k for agents | `disable-model-invocation` on `/app-*`, ECC used by file instead of always listed | Near zero from us |
-| Feature plan | About 11 KB | One short file, longer when needed | About 3 KB |
-| Orchestrator | Sessions peaked at up to 383k | Scripts do the work; short reports; fresh session per step | About 15k added per wave |
-| Planning before code | 27,000 lines | Just-in-time detail | See 3.2 |
+| Cost | Countermeasure | Target |
+|---|---|---|
+| Lane starting context | Agents with the needed tools only | About 25k, more with extra tools |
+| Growth inside a lane | Sensible feature sizes, quiet gates, targeted reads | Typically under 120k; L features more |
+| Always-loaded instructions | Short `CLAUDE.md` and `scope.md`, detail in linked files | About 2.5k |
+| Stack rules | One distilled file per stack, loaded by path, full pack a link away | About 2k per stack |
+| Skill and agent listings | `disable-model-invocation` on `/app-*`, ECC used by file instead of always listed | Near zero from us |
+| Feature plan | One short file, longer when needed | About 3 KB |
+| Orchestrator | Scripts do the work; short reports; fresh session per step | About 15k added per wave |
+| Planning before code | Just-in-time detail | See 3.2 |
 
-Expected effect: swapping the starting context alone (about 88k → 20k) would have removed **roughly a third or more** of the lanes' re-read tokens. That is an estimate from the records; the first build step (F0) measures it.
+F0 measured the starting context: see `F0-RESULTS.md`.
 
 ### 7.2 Quality is protected by
 
@@ -581,7 +574,7 @@ Expected effect: swapping the starting context alone (about 88k → 20k) would h
 
 ## 8. How ECC is used
 
-In family tree, ECC shaped planning (PRD, glossary, ADRs, hexagonal design, legacy spec mining, architect review), gave rule packs, and in the build was mainly two reviewer agents (62 and 20 runs). Its skills and agents were also listed in every session.
+ECC offers planning skills, rule packs and reviewers, but listing all of it in every session costs context and attention.
 
 **Approach: ECC as a library, not always on.**
 
@@ -595,7 +588,7 @@ The whole ECC library (and any other skill or plugin you have) stays available a
 | Design review | `architect` | Run once, standard and up |
 | Stack rules | `rules/<language>` packs | Distilled once, with your preferences, into `stack-*.md` |
 | Build | `tdd-workflow` | Distilled into the builder agent |
-| Review | `code-reviewer`, `security-reviewer` | Trimmed copies in `.claude/agents/` (ECC is MIT licensed; notice kept) |
+| Review | `code-reviewer`, `security-reviewer` | Distilled into `.claude/agents/` (ECC is MIT licensed; notice kept) |
 | Any specialist need | Any ECC skill or reviewer (performance, accessibility, database, ML, language, motion, domain) | Opened by path as a skill, or given to `reviewer` as a lens |
 | Audit | `harness-audit`, `security-scan` | Run once on the framework itself, then per release |
 
@@ -606,12 +599,12 @@ The whole ECC library (and any other skill or plugin you have) stays available a
 
 ## 9. Progress tracking
 
-Family tree's page was good, but it refreshed only when `/wave-finish` ran. Here, two views come from one generator (`fw progress`), with no model-written content:
+Two views come from one generator (`fw progress`), with no model-written content:
 
 1. **Live, on your machine:** `fw progress --serve` opens a local page that re-reads git every few seconds. Lanes, commits and criteria covered appear as they happen. Zero tokens.
 2. **Snapshot, anywhere:** a private artifact at one stable link, republished at each stage change, wave start and wave finish.
 
-Shows: stage, milestones and the build group map (done, running, ready, waiting), features by status, lanes in flight with last commit time (a stalled lane stands out), next wave, **your to-dos and open questions**, gate health, tokens per wave. The family tree page's design is the starting template.
+Shows: stage, milestones and the build group map (done, running, ready, waiting), features by status, lanes in flight with last commit time (a stalled lane stands out), next wave, **your to-dos and open questions**, gate health, tokens per wave.
 
 poc: just the checklist by default; the page is there if you want it.
 
@@ -669,7 +662,7 @@ app_framework/
    └─ modules/<module>/{MODULE.md, decisions.md, features/<ID>-<slug>.md}
 ```
 
-- **Module docs sit in `docs/modules/`**, not beside the code as in family tree, because a vertical-slice module often spans an API folder and a UI folder.
+- **Module docs sit in `docs/modules/`**, not beside the code, because a vertical-slice module often spans an API folder and a UI folder.
 - **Stacks are recipes, not boilerplate.** They say how to create a skeleton with current official tools, so nothing rots. Start with the ones you use (FastAPI + React, Next.js, Python CLI or service, Android). Any other stack works: `/app-design` writes a recipe, which you can keep.
 - **Framework updates:** `fw upgrade` fetches the `framework` remote and updates framework-owned paths only, showing the diff first.
 - **Improving it:** at the end of a project, `/app-ship` offers to add what was learned to `LESSONS.md` and your preferences.
@@ -694,7 +687,7 @@ app_framework/
 }
 ```
 
-**CLI (`fw`)**: `doctor`, `stage`, `validate`, `wave`, `merge`, `gate`, `progress`, `cost`, `guide`, `upgrade`. All print short text, force UTF-8 (Windows encoding errors hit family tree more than once), and run the same on Windows, macOS and Linux.
+**CLI (`fw`)**: `init`, `scope`, `doctor`, `stage`, `validate`, `wave`, `gate`, `merge`, `resume`, `note`, `shot`, `progress`, `cost`, `guide`, `deploy`, `scale`, `upgrade`, `hook`. All print short text, force UTF-8, and run the same on Windows, macOS and Linux.
 
 ---
 
@@ -708,7 +701,7 @@ app_framework/
 | **F3 Building** | Builder and reviewer agents, `/app-build`, `/app-finish`, `/app-check`, `/app-explore`, resume | Two build groups run together in 3 rolling lanes, unattended; a killed lane resumes; a 3-variant experiment runs before any plan exists and one variant is adopted |
 | **F4 Visibility** | `fw progress` (live + snapshot), `fw cost`, `/app-status`, `GUIDE.md` and `fw guide` | Page matches git; cost matches transcripts; you can find the right skill for any scenario from the guide alone |
 | **F5 Ship and change** | `/app-ship`, `/app-change`, scale change, `fw upgrade` | One real deploy and one rollback |
-| **F6 Pilot** | One poc, one personal app, and one that is not a web app; fixes; handbook; tag `v1` | You judge the results at least as good as family tree; every rule that got in the way removed or loosened; then targets in 7.1 met or revised |
+| **F6 Pilot** | One poc, one personal app, and one that is not a web app; fixes; handbook; tag `v1` | You judge the results good; every rule that got in the way removed or loosened; then targets in 7.1 met or revised |
 
 Order: F0 → F1 → (F2 and F3 in parallel) → F4 → F5 → F6. F1 to F3 already give a usable framework.
 
@@ -716,7 +709,7 @@ Order: F0 → F1 → (F2 and F3 in parallel) → F4 → F5 → F6. F1 to F3 alre
 
 | Assumption | Status | Fallback |
 |---|---|---|
-| A builder agent carrying only needed tools starts near 20k | Reviewers measured 17–24k; docs don't say `tools` shrinks context | Headless runner |
+| A builder agent carrying only needed tools starts near 20k | Measured in F0: 8 to 10k | Headless runner |
 | Lean lanes build as well as full sessions | **Not measured** | Full tool set, `sessions` runner, stronger models |
 | `isolation: worktree` can start from the base branch | Documented: `worktree.baseRef: "head"` | `fw` creates the worktree |
 | A builder can call the reviewer | Documented: nested agents, up to 3 levels | Orchestrator calls it |

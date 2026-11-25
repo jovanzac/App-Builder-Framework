@@ -31,7 +31,10 @@ The order is usual, not forced. Every command ends by naming the next one, and s
 | Make it bigger (poc → personal → …) | `/app-change scale` |
 | Continue after a break, limit or lost connection | `/app-status`, then what it names |
 | Know where things are | `/app-status`, or `fw progress --serve` for a live page |
-| See what it costs in tokens | `fw cost` |
+| See what it costs in tokens | `fw cost` (by feature, command and wave) |
+| Work with pull requests or a team | `lanes.merge: "pr"` in `project.json`, then `/app-finish` |
+| Take more care with one part | a dial in `project.json`, see `framework/HANDBOOK.md` |
+| Get a newer version of the framework | `fw upgrade` |
 
 ## The commands
 

@@ -19,6 +19,25 @@ TYPES = "feat|fix|docs|chore|test|refactor|perf|build|ci|style|revert|merge"
 MESSAGE = re.compile(rf"(?:(?:{TYPES})(?:\([^)]+\))?!?: \S|Merge |Revert |fixup! |squash! )")
 
 
+def tracked_secrets(root):
+    """Secrets in any tracked file; the framework's own files hold the patterns."""
+    out = []
+    for n in git("ls-files", "-z", cwd=root).split("\0"):
+        if not n or n.startswith("framework/"):
+            continue
+        if SECRET_FILES.search(n):
+            out.append(f"{n}: looks like a secret file")
+        f = Path(root) / n
+        try:
+            if f.stat().st_size > 2_000_000:
+                continue
+            body = f.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        out += [f"{n}: contains what looks like a {what}" for what, rx in SECRETS if rx.search(body)]
+    return out
+
+
 def exploring(root):
     return git("branch", "--show-current", cwd=root).startswith("explore/")
 

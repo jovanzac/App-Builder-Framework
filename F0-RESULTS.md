@@ -9,7 +9,7 @@ Lab: a throwaway Python repo in session scratch space. Three small features (T-0
 | Assumption | Result |
 |---|---|
 | Builder starts near 20k | **Better: about 8.4k** as a subagent, 7.5k as the main agent. Reviewer about 6.4k. Seven tools, no connectors, very short project files; a real project will be higher |
-| Full session, for comparison | 34k with ECC off, about 48k with ECC on. Family tree's 81–95k was not reproduced (headless CLI, tiny project) |
+| Full session, for comparison | 34k with ECC off, about 48k with ECC on. Headless CLI, tiny project; a desktop session with connectors starts higher |
 | Lean lanes build as well as full sessions | **No difference found, but not proven.** See below |
 | `worktree.baseRef: "head"` | **Works.** All lanes started from the local commit, including one that origin did not have |
 | Builder can call the reviewer | **Works** in 3 of 3 lanes, confirmed in the transcripts |

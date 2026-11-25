@@ -1,6 +1,6 @@
 # Lessons
 
-What earlier projects taught, newest first. The family tree lessons (L1 to L16) are in section 1 of `PLAN.md` in the framework's own repo. `/app-ship` offers to add to this file.
+What earlier projects taught, newest first. `/app-ship` offers to add to this file.
 
 ## Building the framework, 2026-11 (F0 to F6)
 
@@ -40,3 +40,24 @@ Labs and pilots were headless Claude Code runs on Windows, every role on Sonnet,
 
 - Strong models, `--sessions`, pull-request mode, hosted deployment, stores, macOS and Linux.
 - Whether a person finds the questions and plans right.
+
+## What the design answers
+
+| # | Problem | Answer |
+|---|---|---|
+| 1 | Scale is decided last, so plans are trimmed after they are written | Scale is the first question |
+| 2 | Long plans are written up front and go stale | Short feature files; detail is worked out against real code |
+| 3 | Too many questions | Ask only what changes the outcome. The rest is a stated assumption you can veto |
+| 4 | Sessions carry a large context before any work starts | Lanes run as agents with only the tools the work needs |
+| 5 | Tool output dominates context | Gates run through a wrapper: full log to disk, a few lines to the model |
+| 6 | Generic rule packs fill context | One distilled rule file per stack |
+| 7 | The model does mechanical merging | A script syncs, settles known conflicts, gates, merges and cleans up |
+| 8 | Decisions are relayed and renumbered between logs | `merge=union` and no sequence numbers, so lanes append directly |
+| 9 | Slow gates run the same tests twice | Three levels with a time budget |
+| 10 | Backend and frontend are planned apart and rejoined | One vertical slice, one file |
+| 11 | Parallel lanes edit the same hotspots | Features declare what they `touch`; per-module registration |
+| 12 | Hooks that parse shell text block legitimate work | Native git hooks and permission rules, one small Claude hook |
+| 13 | Lanes stall unnoticed | Resuming stalled lanes is the first step of every build |
+| 14 | Nobody runs the app until everything is built | Every milestone ends with a live run |
+| 15 | Hosting set-up is discovered at the end | The deploy plan lists your to-dos with the milestone that needs each |
+| 16 | Parts of a kit go unused | Only the path actually used is kept |

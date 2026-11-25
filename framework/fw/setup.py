@@ -69,7 +69,7 @@ def cmd_init(root, _, args):
             git("remote", "rename", "origin", "framework", cwd=root)
         git("branch", "-m", old, "framework", cwd=root)
         git("checkout", "-q", "--orphan", "main", cwd=root)
-        for name in ("PLAN.md", "F0-RESULTS.md"):
+        for name in ("PLAN.md", "F0-RESULTS.md", "CLAUDE.md"):
             if (root / name).exists():
                 git("rm", "-q", "-f", "--", name, cwd=root)
     p = json.loads((KIT / "templates/project.json").read_text(encoding="utf-8"))

@@ -51,8 +51,9 @@ function draw(note) {
       ...d.questions.map(q => row('ready', q.text, q.id, 'question')),
       ...d.verdicts.map(v => row('ready', 'Your verdict on ' + v.id, 'AC-' + v.criteria.join(', AC-'), 'verdict')),
       ...d.todos.map(t => row('ready', t.what, 'by ' + t.by, 'to do'))]),
-    ...list('Lanes', d.lanes.map(l => row(l.state, l.id, l.why))),
+    ...list('Lanes', d.lanes.map(l => row(l.state, l.id, [l.covered, l.why].filter(Boolean).join(' · ')))),
     ...list('Next', d.next.map(n => row('ready', n.id + ' ' + n.title, n.model))),
+    ...list('Tokens per wave', d.waves.map((w, i) => row('done', w.ids.join(', '), Math.round(w.in / 1000) + 'k input', 'wave ' + (i + 1)))),
     ...list('Gates', Object.entries(d.gates).map(([k, v]) => row(v.result, k, v.at))),
   ];
   for (const m of d.milestones) {

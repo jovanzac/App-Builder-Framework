@@ -5,10 +5,12 @@ import re
 import shutil
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 from fw.core import (Stop, features_at, features_in_tree, git, lanes, load_plan,
-                     load_project, log_decision, main_checkout, run_git, save_project)
+                     load_project, log_decision, main_checkout, override, overrides, run_git,
+                     save_project, setting_problems)
 from fw.planning import check
 
 STAGES = ["start", "design", "plan", "build", "check", "ship"]
@@ -48,6 +50,8 @@ def cmd_stage(root, p, args):
         raise Stop(f"not a milestone: {m}")
     if args.unlock or args.lock:
         p["unlocked"] = bool(args.unlock)
+        if args.unlock:
+            override(root, "no app code before the plan is approved")
         save_project(root, p)
         print("stage lock " + ("lifted" if args.unlock else "on"))
         return 0
@@ -59,6 +63,8 @@ def cmd_stage(root, p, args):
     if not args.advance:
         for name, s in sorted({**{m: stage}, **p["stage"]}.items()):
             gaps = missing_outputs(root, p, name, s)
+            if s in ("start", "design", "plan") and p["models"].get("plan"):
+                print(f"planning model: {p['models']['plan']}")
             print(f"{name}: {s}" + (f"  still needs: {'; '.join(gaps)}" if gaps else "  ready to advance"))
         return 0
     if stage == STAGES[-1]:
@@ -72,8 +78,16 @@ def cmd_stage(root, p, args):
     elif not args.skip.strip():
         raise Stop("--skip needs a reason")
     else:
+        override(root, "stage order", f"{m} {stage}")
         log_decision(root, f"{m} · skipped the rest of '{stage}'", args.skip)
     p["stage"][m] = STAGES[STAGES.index(stage) + 1]
+    if stage == "plan":
+        # one yes covers every milestone whose features are written
+        groups, _, _ = load_plan(root)
+        for f in features_in_tree(root):
+            other = groups.get(f.group, {}).get("milestone")
+            if other and p["stage"].get(other, "plan") == "plan":
+                p["stage"][other] = "build"
     save_project(root, p)
     print(f"{m}: {stage} -> {p['stage'][m]}")
     return 0
@@ -136,6 +150,11 @@ def cmd_doctor(root, _, args):
     except Stop as e:
         line(False, "project.json", str(e))
         return 1
+    for x in setting_problems(p):
+        line(False, "settings", x)
+    for rule, n in Counter(o["rule"] for o in overrides(main)).most_common(3):
+        if n >= 3:
+            line(False, f"rule stepped past {n} times", f"{rule}: consider loosening it", hard=False)
     has_base = run_git("rev-parse", "-q", "--verify", f"refs/heads/{p['base']}", cwd=main).returncode == 0
     line(has_base, f"base branch {p['base']}", "create it with a first commit")
     line(not git("status", "--porcelain", "--untracked-files=no", cwd=main), "clean tree", "commit or stash first")

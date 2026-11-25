@@ -26,14 +26,20 @@ A tier (`framework/profiles/`) sets how much process and hardening you get, neve
 
 ## project.json, the parts you may edit
 
-- `lanes`: `start` (how many), `staleMinutes` (quiet this long means stalled), `merge` (`local`, or `pr` to keep merges out of `fw`).
-- `models`: `routine`, `care` (care marks, size L, M0, and lanes that failed a gate twice), `plan`, `escalate`.
+- `lanes`: `start` (how many), `staleMinutes` (quiet this long means stalled), `runner` (`agents` or `sessions`), `merge` (`local`, or `pr`: `fw merge --approved` pushes the branch and opens a pull request with `gh`), `tools` (`docs` and `browser` come with the builder; any other name makes lanes run with the full tool set).
+- `dials`: one row of the tier table for the whole app (`"review": "standard"`) or one module (`"modules.sync.tests": "production"`). `tests` decides whether criteria need evidence, `review` whether lanes call the reviewer; the other rows guide through the scope rule.
+- `models`: `routine`, `care` (care marks, size L, M0, lanes that failed a gate twice or drew a serious review finding), `plan` (shown by `fw stage` before planning), `escalate`.
 - `modules`: globs per module, so gates know what was touched. A file in no module counts as touching all. `moduleDeps`: `{"web": ["auth"]}` means web is re-tested when auth changes.
 - `gates`: commands for `quick`, `affected`, `full`. `{modules}` is replaced by the touched ones. They run in the system shell.
 - `hotspots`: `{"glob", "do": "regenerate" or "relock", "run"}` for files every lane changes.
 - `deploy`: `run`, `smoke`, `rollback`.
+- `progressUrl`: where the progress snapshot is published (`fw progress --url`).
+
+The full gate also scans tracked files for secrets. Defaults stepped past are remembered; `fw doctor` names one that is often in the way.
 
 ## A feature's life
+
+Up to three small features of one module that would wait for each other share a lane.
 
 `planned` → a builder branches `feat/<ID>-…` in its own worktree → `done` on that branch → `fw merge` → `done` on base. Ready means every dependency is done on base. Two lanes never share a `touches` entry by default.
 

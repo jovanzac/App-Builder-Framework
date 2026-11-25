@@ -8,6 +8,7 @@ size: M                # S | M | L
 care: []               # critical, novel, signature
 deps: []
 touches: [mod]         # modules or files; lanes that share one do not run together
+track:                 # only in very large products
 covers: []             # success criteria from the brief, such as SC-1
 ---
 ## Goal

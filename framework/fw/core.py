@@ -328,6 +328,52 @@ def lanes(root, p, base_features):
     return out
 
 
+RUNNERS = ("agents", "sessions")
+DIAL_ROWS = ("docs", "modules", "decisions", "tests", "review", "ci", "environments", "data", "monitoring")
+
+
+def dial(p, row, module=""):
+    """The tier that applies to one row, for one module or the whole app."""
+    d = p.get("dials", {})
+    return d.get(f"modules.{module}.{row}") or d.get(row) or p["tier"]
+
+
+def setting_problems(p):
+    out = []
+    for key, tier in p.get("dials", {}).items():
+        parts = key.split(".")
+        row = parts[-1]
+        if row not in DIAL_ROWS or len(parts) not in (1, 3) or (len(parts) == 3 and parts[0] != "modules"):
+            out.append(f"dial '{key}': use a row ({', '.join(DIAL_ROWS)}) or modules.<module>.<row>")
+        if tier not in TIERS:
+            out.append(f"dial '{key}': '{tier}' is not a tier")
+    if p["lanes"].get("runner", "agents") not in RUNNERS:
+        out.append(f"lanes.runner must be one of {', '.join(RUNNERS)}")
+    if p["lanes"].get("merge", "local") not in ("local", "pr"):
+        out.append("lanes.merge must be local or pr")
+    return out
+
+
+def override(root, rule, detail=""):
+    """Remember that a default was stepped past, so one that is often in the way shows up."""
+    f = main_checkout(root) / ".fw/overrides.jsonl"
+    f.parent.mkdir(exist_ok=True)
+    with f.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps({"rule": rule, "detail": detail, "at": int(time.time())}) + "\n")
+
+
+def overrides(root):
+    f = main_checkout(root) / ".fw/overrides.jsonl"
+    if not f.exists():
+        return []
+    return [json.loads(x) for x in f.read_text(encoding="utf-8").splitlines() if x]
+
+
+def merges(root):
+    """History entries that are merge attempts."""
+    return [h for h in history(root) if h["result"] not in ("wave", "lane-gate", "review")]
+
+
 def history(root):
     f = main_checkout(root) / ".fw/merges.jsonl"
     if not f.exists():

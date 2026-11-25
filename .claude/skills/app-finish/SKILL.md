@@ -20,9 +20,11 @@ disable-model-invocation: true
    - Base is red: fix that before anything else.
 3. **Review.** Personal: when a group's last feature merged, one `reviewer` on the group's merged diff. Standard and up: lanes were reviewed; check that the reports say so, and run the missing ones. Critical and high findings become fixes now (short branch) or features.
 4. **Group exit:** check its exit line in `docs/plan.md` against the running app or the tests.
-5. `python framework/fw progress` (publish the snapshot if the project uses one).
+5. `python framework/fw progress`. If it names an address and this app can publish artifacts, republish `.fw/progress.html` there. No address yet and the tier is above poc: offer a private page once; after a yes publish it and save it with `python framework/fw progress --url <address>`.
 
 Never force, never delete an unmerged branch, never edit a gate to pass it.
+
+**Pull-request mode** (`lanes.merge` is `pr`): nothing merges here. Show which lanes are ready and that each branch will be pushed, get a yes, then `python framework/fw merge --approved`. Once a pull request is merged and base is pulled, the next such call removes its lane.
 
 ## Ends with
 Merged, not merged and why, review result, group exits. Next: `/app-build`, or `/app-check` when a milestone is complete.

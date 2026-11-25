@@ -16,6 +16,8 @@ Ask in one round before working, only what is missing. "You decide" is fine.
 
 Constraints in the brief bind: a choice that breaks one is shown as such and needs the user's yes.
 
+`python framework/fw stage` names the planning model. If this session runs on a lighter one, say so once, so the user can switch before the thinking starts.
+
 ## A. Approach
 1. Two or three stack options, judged by fit for the idea and its signature first, then familiarity, cost, speed. One recommended, one **ambitious**: what we would pick aiming for the best result. Any stack is allowed; `framework/stacks/` holds recipes for some, read only the ones in play. How well agents know a stack is a risk to mention, not a veto. Close or unproven: suggest `/app-explore`.
 2. Architecture, one page where that is enough: context, modules with one line each and what they own, dependency direction, data sketch, cross-cutting rules. Boundaries follow data ownership. Architecture serves the app first, parallel work second.

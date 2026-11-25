@@ -13,7 +13,7 @@ disable-model-invocation: true
 ## Steps
 1. `python framework/fw validate` and `python framework/fw gate full`, in the background; report in under 10 lines. A missing gate is missing, not passed. E2E missing where the tier wants it: say so.
 2. Check each build group's exit in this milestone.
-3. **Run the app** and walk the milestone's exit and the brief's success criteria it covers, as a user would: real browser, device or shell. Screenshots for anything visible, in `docs/evidence/<milestone>/`. Note what surprised you, not only what failed.
+3. **Run the app** and walk the milestone's exit and the brief's success criteria it covers, as a user would: real browser, device or shell. Screenshots for anything visible: `python framework/fw shot http://127.0.0.1:<port>/ docs/evidence/<milestone>/<name>.png` (`--size 1280x800` for desktop), then look at each picture. Start the app as a background command with its own data folder, and stop it afterwards. Note what surprised you, not only what failed.
 4. **Show** it: how to start it, what to try first, the `[judge]` items with what to look at. Collect verdicts. A no reopens the feature (`status: planned`, what was wrong under `## Notes`).
 5. Production: `security-reviewer` and `architect` on the milestone diff.
 6. Do not fix here. Problems go through `/app-change`.

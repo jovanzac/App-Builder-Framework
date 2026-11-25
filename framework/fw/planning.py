@@ -2,10 +2,12 @@
 import json
 import re
 import subprocess
+import time
 from itertools import combinations
 
-from fw.core import (CARE, ID, KINDS, LANES, STATUSES, Stop, by_id, features_at,
-                     features_in_tree, group_number, history, lanes, load_plan)
+from fw.core import (CARE, ID, KINDS, LANES, STATUSES, Stop, by_id, dial, features_at,
+                     features_in_tree, group_number, history, lanes, load_plan, override,
+                     record, setting_problems)
 
 
 # ---------- dependency graph ----------
@@ -94,7 +96,7 @@ def evidence_section(feature):
 
 def check(root, p):
     """(errors, warnings, group ratings)"""
-    errors, warnings, notes = [], [], []
+    errors, warnings, notes = setting_problems(p), [], []
     features = features_in_tree(root)
     groups, milestones, covered = load_plan(root)
     seen = {}
@@ -166,7 +168,7 @@ def check(root, p):
         errors.append("circular dependency: " + " -> ".join(cycle))
         return errors, warnings, notes
     for f in feats.values():
-        if f.status == "done" and p["tier"] != "poc" and (gone := missing_evidence(root, f)):
+        if f.status == "done" and dial(p, "tests", f.module) != "poc" and (gone := missing_evidence(root, f)):
             for g in gone:
                 (warnings if "judge" in g else errors).append(f"{f.id}: done without evidence for {g}")
     return errors, warnings, rate_groups(feats, groups)
@@ -224,7 +226,7 @@ def pick(candidates, busy, limit, allow_overlap=False):
 
 def suggested_lanes(p, past):
     start = p["lanes"].get("start") or LANES[p["tier"]]
-    last = [h["result"] for h in past[-5:]]
+    last = [h["result"] for h in past if h["result"] not in ("wave", "lane-gate", "review")][-5:]
     if "conflict" in last:
         return max(1, start - 1), "a recent merge clashed"
     if len(last) == 5 and set(last) == {"merged"}:
@@ -233,13 +235,38 @@ def suggested_lanes(p, past):
 
 
 def model_for(p, f, past, milestone):
-    failures = sum(h["id"] == f.id and h["result"] == "gate" for h in past)
-    escalate = p["models"].get("escalate", True) and failures >= 2
+    failures = sum(h.get("id") == f.id and h["result"] in ("gate", "lane-gate") for h in past)
+    serious = any(h.get("id") == f.id and h["result"] == "review" for h in past)
+    escalate = p["models"].get("escalate", True) and (failures >= 2 or serious)
     hard = f.care or f.size == "L" or milestone == "M0" or escalate
     return p["models"].get("care" if hard else "routine", "opus" if hard else "sonnet")
 
 
-def plan_wave(root, p, names=(), limit=None, allow_overlap=False):
+def needs_review(p, f):
+    """Whether the lane calls the reviewer itself."""
+    return bool(f.care) or dial(p, "review", f.module) in ("standard", "production")
+
+
+def share_lane(lead, feats, taken, names):
+    """Small features that would have to wait for this one anyway ride in its lane."""
+    if lead.size != "S" or lead.care:
+        return []
+    lane, done = [lead], {i for i, f in feats.items() if f.status == "done"}
+    for f in sorted(feats.values(), key=lambda f: (group_number(f.group), f.id)):
+        if len(lane) == 3:
+            break
+        if (f.id in taken or f is lead or f.size != "S" or f.care or f.status != "planned"
+                or f.module != lead.module
+                or names and f.id not in names and f.group not in names):
+            continue
+        ids = {x.id for x in lane}
+        waits = set(f.deps) & ids or any(overlap(f, x) for x in lane)
+        if waits and set(f.deps) <= done | ids and set(f.touches) <= {t for x in lane for t in x.touches}:
+            lane.append(f)
+    return lane[1:]
+
+
+def plan_wave(root, p, names=(), limit=None, allow_overlap=False, track=None):
     features = features_at(root, p["base"])
     feats = by_id(features)
     if cycle := find_cycle(feats):
@@ -253,7 +280,8 @@ def plan_wave(root, p, names=(), limit=None, allow_overlap=False):
     ready = [f for f in feats.values()
              if f.status in ("planned", "in-progress") and f.id not in in_flight
              and all(d in feats and feats[d].status == "done" for d in f.deps)
-             and (not names or f.id in names or f.group in names)]
+             and (not names or f.id in names or f.group in names)
+             and (not track or f.meta.get("track") == track)]
     todo = {f.id: f for f in feats.values() if f.status in ("planned", "in-progress")}
     chain = chain_lengths(todo)
     ready.sort(key=lambda f: (-chain[f.id], group_number(f.group), f.id))
@@ -265,8 +293,12 @@ def plan_wave(root, p, names=(), limit=None, allow_overlap=False):
     slots = max(0, (limit or suggested) - sum(lane.state != "finished" for lane in current))
     free = pick(ready, busy, len(ready))
     chosen = pick(ready, busy, slots, allow_overlap)
+    taken, riders = in_flight | {f.id for f in chosen}, {}
+    for f in chosen:
+        riders[f.id] = share_lane(f, feats, taken, names)
+        taken |= {x.id for x in riders[f.id]}
     return {
-        "lanes": current, "chosen": chosen, "ready": ready, "could_run": len(free),
+        "lanes": current, "chosen": chosen, "riders": riders, "ready": ready, "could_run": len(free),
         "suggested": suggested, "why": why, "chain": chain,
         "model": {f.id: model_for(p, f, past, groups.get(f.group, {}).get("milestone"))
                   for f in list(feats.values())},
@@ -280,8 +312,16 @@ def branch_for(f):
 
 
 def cmd_wave(root, p, args):
-    w = plan_wave(root, p, args.names, args.lanes, args.allow_overlap)
+    w = plan_wave(root, p, args.names, args.lanes, args.allow_overlap, args.track)
+    if args.allow_overlap:
+        override(root, "lanes do not overlap", " ".join(f.id for f in w["chosen"]))
+    if args.lanes and args.lanes > w["suggested"]:
+        override(root, "suggested lane count", f"{args.lanes} instead of {w['suggested']}")
+    extra = [t for t in p["lanes"].get("tools", []) if t not in ("docs", "browser")]
     if args.json:
+        if w["chosen"]:
+            record(root, result="wave", ids=[i.id for f in w["chosen"] for i in [f, *w["riders"][f.id]]],
+                   at=int(time.time()))
         print(json.dumps({
             "stalled": [{"id": x.id, "branch": x.branch, "why": x.why,
                         "worktree": str(x.worktree) if x.worktree else None,
@@ -290,8 +330,13 @@ def cmd_wave(root, p, args):
             "running": [x.id for x in w["lanes"] if x.state == "running"],
             "finished": [x.id for x in w["lanes"] if x.state == "finished"],
             "start": [{"id": f.id, "title": f.title, "file": f.path, "branch": branch_for(f),
-                       "model": w["model"][f.id], "care": f.care, "size": f.size}
+                       "model": w["model"][f.id], "care": f.care, "size": f.size,
+                       "review": needs_review(p, f),
+                       "with": [{"id": x.id, "file": x.path} for x in w["riders"][f.id]]}
                       for f in w["chosen"]],
+            "runner": p["lanes"].get("runner", "agents"),
+            # tools the builder agent does not have mean a general agent with its instructions
+            "agent": "general-purpose" if extra else "builder", "extraTools": extra,
             "couldRun": w["could_run"], "suggested": w["suggested"]}, indent=1))
         return 0
     for x in w["lanes"]:
@@ -299,7 +344,8 @@ def cmd_wave(root, p, args):
         print(f"{label} {x.id}  {x.branch}  {x.why}  model {w['model'].get(x.id, '-')}".rstrip())
     for f in w["chosen"]:
         care = f" care {'+'.join(f.care)}" if f.care else ""
-        print(f"start    {f.id}  {f.title}  [{f.group} {f.size}{care}] model {w['model'][f.id]}  chain {w['chain'][f.id]}")
+        print(f"start    {f.id}  {f.title}  [{f.group} {f.size}{care}] model {w['model'][f.id]}  chain {w['chain'][f.id]}"
+              + (f"  with {', '.join(x.id for x in w['riders'][f.id])}" if w["riders"][f.id] else ""))
     note = f" ({w['why']})" if w["why"] else ""
     print(f"{len(w['ready'])} ready, {w['could_run']} could run without colliding, "
           f"suggested lanes {w['suggested']}{note}, {w['left']} features left")

@@ -6,9 +6,10 @@ import subprocess
 import time
 from pathlib import Path
 
-from fw.core import (ID, Stop, by_id, features_at, git, glob_regex, lanes,
-                     load_project, log_decision, main_checkout, record, run_git,
+from fw.core import (ID, Stop, by_id, dial, features_at, git, glob_regex, lanes,
+                     load_project, log_decision, main_checkout, override, record, run_git,
                      touched_modules, with_dependents, worktrees)
+from fw.hooks import tracked_secrets
 from fw.planning import missing_evidence
 
 BUDGET = {"quick": 120, "affected": 480, "full": 1200}
@@ -41,6 +42,12 @@ def run_gate(root, p, level, files=None, logs=None):
     names = " ".join(sorted(modules))
     env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8", "FW_MODULES": names}
     began, failed, ran = time.time(), 0, 0
+    if level == "full":
+        found = tracked_secrets(root)
+        print(f"  {'FAIL' if found else 'pass'} secrets scan")
+        for x in found[:8]:
+            print("      " + x)
+        failed, ran = int(bool(found)), 1
     for i, step in enumerate(steps, 1):
         cmd = step if isinstance(step, str) else step["run"]
         name = cmd if isinstance(step, str) else step.get("name", cmd)
@@ -74,6 +81,9 @@ def run_gate(root, p, level, files=None, logs=None):
 
 def cmd_gate(root, p, args):
     result = run_gate(root, p, args.level)
+    lane = re.match(rf"feat/({ID})", git("branch", "--show-current", cwd=root))
+    if lane and result == "failed":
+        record(root, id=lane[1], result="lane-gate", gate=args.level, at=int(time.time()))
     return {"passed": 0, "skipped": 0, "failed": 1, "missing": 3}[result]
 
 
@@ -159,8 +169,8 @@ def merge_lane(root, p, lane, waive):
         raise Refused("unfinished", "still in progress: " + ", ".join(unfinished))
     if lane.state != "finished":
         raise Refused("unfinished", f"lane is {lane.state}: {lane.why}")
-    if p["tier"] != "poc":
-        for f in lane.features:
+    for f in lane.features:
+        if dial(p, "tests", f.module) != "poc":
             if f.status == "done" and (gone := missing_evidence(root, f, lane.branch)) and not waive:
                 # a verdict is given at the milestone, so a lane never waits for one
                 hard = [g for g in gone if "judge" not in g]
@@ -183,16 +193,53 @@ def merge_lane(root, p, lane, waive):
     if dirt := git("status", "--porcelain", "--untracked-files=no", cwd=tree):
         raise Refused("gate", f"gates left changes behind: {dirt.splitlines()[0]}")
     name = f"{lane.id} {title.title if title else ''}".strip()
+    if p["lanes"].get("merge", "local") == "pr":
+        open_pr(root, p, lane, name)
+        return files
     r = run_git("merge", "--no-ff", "-q", "-m", f"merge: {name}", lane.branch, cwd=root)
     if r.returncode:
         run_git("merge", "--abort", cwd=root)
         raise Refused("conflict", f"merge into {base} failed: {(r.stderr or r.stdout).strip()[:200]}")
     if waive:
+        override(root, "evidence and gates before merge", lane.id)
         log_decision(root, f"{lane.id} · merged with a lowered floor", waive)
         git("add", "docs/decisions.md", cwd=root)
         git("commit", "-q", "-m", f"docs: waiver for {lane.id}", cwd=root)
     clean_up(root, lane, tree)
     return files
+
+
+def open_pr(root, p, lane, name):
+    """Push the lane's branch and open a pull request. Only after the user's yes."""
+    body = "\n".join([f"Feature {lane.id}", "", *(f"- {f.id}: {f.title}" for f in lane.features if f.status == "done"),
+                      "", "Quick gate passed locally; see the affected gate in CI."])
+    if run_git("push", "-q", "-u", "origin", lane.branch, cwd=root).returncode:
+        raise Refused("push", "could not push the branch")
+    gh = os.environ.get("FW_GH", "gh")
+    r = subprocess.run([*gh.split("|"), "pr", "create", "--base", p["base"], "--head", lane.branch,
+                        "--title", f"feat: {name}", "--body", body],
+                       cwd=root, capture_output=True, encoding="utf-8", errors="replace")
+    if r.returncode and "already exists" not in r.stderr:
+        raise Refused("push", f"branch pushed, pull request not opened: {r.stderr.strip()[:200]}")
+    print(f"  pull request: {r.stdout.strip() or 'updated'}")
+
+
+def clear_merged(root, p):
+    """Pull requests merged elsewhere: remove lanes whose branch is already in base."""
+    done = {f.id for f in features_at(root, p["base"]) if f.status == "done"}
+    for branch, tree in worktrees(root).items():
+        m = re.match(rf"feat/({ID})", branch)
+        if m and m[1] in done and run_git("merge-base", "--is-ancestor", branch, p["base"], cwd=root).returncode == 0:
+            if run_git("worktree", "remove", str(tree), cwd=root).returncode == 0:
+                run_git("branch", "-d", branch, cwd=root)
+                print(f"{m[1]}: merged, lane removed")
+
+
+def cmd_note(root, p, args):
+    """A reviewer found a serious design problem: the lane moves up a model."""
+    record(root, id=args.id, result="review", why=args.why or "", at=int(time.time()))
+    print(f"{args.id}: noted, fw wave moves it up a model")
+    return 0
 
 
 def clean_up(root, lane, tree):
@@ -210,15 +257,20 @@ def clean_up(root, lane, tree):
 
 
 def cmd_merge(root, p, args):
-    if p["lanes"].get("merge", "local") == "pr":
-        raise Stop("lanes.merge is 'pr': open a pull request for the lane instead")
     root = main_checkout(root)
     p = load_project(root)
+    pr = p["lanes"].get("merge", "local") == "pr"
     if git("branch", "--show-current", cwd=root) != p["base"]:
         raise Stop(f"the main checkout must be on {p['base']}")
     # untracked leftovers are harmless: git refuses by itself if a merge would overwrite one
     if dirt := git("status", "--porcelain", "--untracked-files=no", cwd=root):
         raise Stop(f"the main checkout has uncommitted changes: {dirt.splitlines()[0]}")
+    if pr:
+        clear_merged(root, p)
+        if not args.approved:
+            raise Stop("pull-request mode pushes the lane's branch: needs the user's OK (then pass --approved)")
+        if args.waive:
+            raise Stop("a waiver belongs in the pull request, not here")
     if p["tier"] == "production" and not args.approved:
         raise Stop("production: merging needs the user's OK (then pass --approved)")
     for n in args.ids:
@@ -248,10 +300,10 @@ def cmd_merge(root, p, args):
             print(f"  NOT MERGED ({e.result}): {e}")
             continue
         merged += 1
-        record(root, id=lane.id, result="merged", at=int(time.time()))
-        print("  merged")
-    print(f"{merged} merged, {bad} not merged")
-    if merged:
+        record(root, id=lane.id, result="pr" if pr else "merged", at=int(time.time()))
+        print("  pull request open" if pr else "  merged")
+    print(f"{merged} {'sent as pull requests' if pr else 'merged'}, {bad} not {'sent' if pr else 'merged'}")
+    if merged and not pr:
         p = load_project(root)
         files = sorted(touched_by(root, start, "HEAD"))
         print(f"on {p['base']}:")

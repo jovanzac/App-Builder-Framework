@@ -7,8 +7,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from fw.core import (ID, Stop, by_id, features_at, group_number, history, lanes,
-                     load_plan, load_project, main_checkout, run_git)
-from fw.planning import find_cycle, plan_wave
+                     load_plan, load_project, main_checkout, merges, overrides, run_git,
+                     save_project)
+from fw.planning import find_cycle, missing_evidence, plan_wave
 
 KIT = Path(__file__).resolve().parent.parent
 
@@ -75,14 +76,25 @@ def gather(root):
                                    for g, d in groups.items() if d["milestone"] == m]}
                        for m, v in milestones.items()],
         "counts": Counter(x["state"] for x in feats), "total": len(feats),
-        "lanes": [{"id": x.id, "branch": x.branch, "state": x.state, "why": x.why} for x in live],
+        "lanes": [{"id": x.id, "branch": x.branch, "state": x.state, "why": x.why,
+                   "covered": covered(root, x)} for x in live],
         "next": [{"id": f.id, "title": f.title, "model": wave["model"][f.id]} for f in wave["chosen"]] if wave else [],
         "todos": todos(root), "questions": open_questions(features),
         "verdicts": [{"id": x["id"], "criteria": x["judge"]} for x in feats
                      if x["judge"] and x["state"] == "done"],
         "gates": json.loads(gates_file.read_text(encoding="utf-8")) if gates_file.exists() else {},
-        "merges": Counter(h["result"] for h in history(root)),
+        "merges": Counter(h["result"] for h in merges(root)),
+        "waves": wave_costs(root),
     }
+
+
+def covered(root, lane):
+    """Criteria with evidence on the lane's branch, as it stands."""
+    f = by_id(features_at(root, lane.branch)).get(lane.id)
+    if not f:
+        return ""
+    total = len(f.criteria())
+    return f"{total - len(missing_evidence(root, f, lane.branch))}/{total} criteria"
 
 
 def page(data, live=False):
@@ -100,7 +112,8 @@ def text(d):
         for g in m["groups"]:
             done = sum(f["state"] == "done" for f in g["features"])
             out.append(f"  {m['id']} {g['id']}: {done}/{len(g['features'])} done")
-    out += [f"lane {x['id']}: {x['state']} {x['why']}".rstrip() for x in d["lanes"]]
+    out += [f"lane {x['id']}: {x['state']} {x['covered']} {x['why']}".rstrip() for x in d["lanes"]]
+    out += [f"wave {i}: {', '.join(x['ids'])}  {x['in'] // 1000}k input" for i, x in enumerate(d["waves"], 1)]
     out += [f"gate {k}: {v['result']} at {v['at']}" for k, v in d["gates"].items()]
     out += [f"question {q['id']}: {q['text'][:100]}" for q in d["questions"]]
     out += [f"verdict wanted: {v['id']} AC-{', AC-'.join(map(str, v['criteria']))}" for v in d["verdicts"]]
@@ -143,6 +156,11 @@ def serve(root, port):
 
 
 def cmd_progress(root, p, args):
+    if args.url:
+        p["progressUrl"] = args.url
+        save_project(root, p)
+        print("saved")
+        return 0
     if args.serve:
         return serve(root, args.port)
     data = gather(root)
@@ -152,7 +170,7 @@ def cmd_progress(root, p, args):
     out = main_checkout(root) / ".fw/progress.html"
     out.parent.mkdir(exist_ok=True)
     out.write_text(page(data), encoding="utf-8", newline="\n")
-    print(f"wrote {out}")
+    print(f"wrote {out}" + (f"  publish it at {p['progressUrl']}" if p.get("progressUrl") else ""))
     return 0
 
 
@@ -206,12 +224,36 @@ def read_transcript(path, seen):
     return kind, label or "other", calls
 
 
+_cache = {}
+
+
+def read_all(root, home):
+    """Every transcript once; unchanged since last time is not read again."""
+    files = transcripts(root, home)
+    stamp = tuple((str(f), f.stat().st_size) for f in files)
+    if _cache.get("stamp") != stamp:
+        seen = set()
+        _cache.update(stamp=stamp, rows=[read_transcript(f, seen) for f in files])
+    return _cache["rows"]
+
+
+def wave_costs(root, home=None):
+    """Lane tokens per wave. A feature counts for the wave that started it last."""
+    waves = [{"ids": h["ids"], "in": 0, "out": 0} for h in history(root) if h["result"] == "wave"]
+    of = {i: w for w in waves for i in w["ids"]}
+    if waves:
+        for kind, label, calls in read_all(root, home or Path.home() / ".claude"):
+            if kind != "session" and label in of:
+                of[label]["in"] += sum(c[0] for c in calls)
+                of[label]["out"] += sum(c[1] for c in calls)
+    return waves
+
+
 def cmd_cost(root, p, args):
     root = main_checkout(root)
     home = Path(args.home) if args.home else Path.home() / ".claude"
-    rows, seen = {}, set()
-    for path in transcripts(root, home):
-        kind, label, calls = read_transcript(path, seen)
+    rows = {}
+    for kind, label, calls in read_all(root, home):
         if calls:
             r = rows.setdefault((label, kind), {"runs": 0, "start": 0, "peak": 0, "in": 0, "out": 0})
             r["runs"] += 1
@@ -234,13 +276,21 @@ def cmd_cost(root, p, args):
     total = sum(r["in"] for r in rows.values())
     print(f"total input {total // 1000}k, output {sum(r['out'] for r in rows.values()) // 1000}k "
           "(input counts every call, mostly cheap cache reads)")
-    past = history(root)
+    for i, w in enumerate(wave_costs(root, home), 1):
+        print(f"wave {i}: {', '.join(w['ids'])}  input {w['in'] // 1000}k, output {w['out'] // 1000}k")
+    worst = max(rows.items(), key=lambda x: x[1]["in"])
+    print(f"largest: {worst[0][0]} by {worst[0][1]}, {100 * worst[1]['in'] // max(1, total)}% of all input")
+    past = merges(root)
     done = Counter(h["result"] for h in past)
-    redo = Counter(h["id"] for h in past if h["result"] != "merged")
+    redo = Counter(h["id"] for h in past if h["result"] not in ("merged", "pr"))
     fixes = run_git("log", "--oneline", "--no-merges", "--grep=^fix", p["base"], cwd=root).stdout.count("\n")
     print(f"quality: {done.get('merged', 0)} merged, sent back {sum(redo.values())}"
           + (f" ({', '.join(f'{k} {v}x' for k, v in redo.most_common(5))})" if redo else "")
           + f", fix commits {fixes}")
+    serious = sum(h["result"] == "review" for h in history(root))
+    back = run_git("log", "-p", "-U0", "--no-merges", "--format=", p["base"], "--", "docs/modules", cwd=root).stdout
+    reopened = len(re.findall(r"^-status: done.*\n\+status: (?:planned|in-progress)", back, re.M))
+    print(f"serious review findings {serious}, features reopened {reopened}, rules stepped past {len(overrides(root))}")
     for n in notes[:5]:
         print("note", n)
     return 0

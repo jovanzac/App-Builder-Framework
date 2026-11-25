@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path[0] = str(Path(__file__).resolve().parent.parent)
 sys.dont_write_bytecode = True
 
-from fw import building, hooks, planning, project, release, report, setup  # noqa: E402
+from fw import building, hooks, planning, project, release, report, setup, shot  # noqa: E402
 from fw.core import Stop, find_root, load_project  # noqa: E402
 
 
@@ -42,6 +42,7 @@ def parser():
     a.add_argument("names", nargs="*", help="groups or features")
     a.add_argument("--lanes", type=int)
     a.add_argument("--allow-overlap", action="store_true")
+    a.add_argument("--track", help="only features with this track")
     a.add_argument("--json", action="store_true")
 
     a = sub.add_parser("gate", help="run the project's checks")
@@ -60,6 +61,16 @@ def parser():
     a.add_argument("--serve", action="store_true")
     a.add_argument("--port", type=int, default=8777)
     a.add_argument("--text", action="store_true")
+    a.add_argument("--url", help="remember where the snapshot is published")
+
+    a = sub.add_parser("shot", help="screenshot of a local page, with the browser already installed")
+    a.add_argument("url")
+    a.add_argument("out")
+    a.add_argument("--size", default="390x844")
+
+    a = sub.add_parser("note", help="a reviewer found a serious design problem in a lane")
+    a.add_argument("id")
+    a.add_argument("--why")
 
     a = sub.add_parser("cost", help="tokens by feature and command, beside quality")
     a.add_argument("--home", help="Claude's folder, default ~/.claude")
@@ -97,13 +108,15 @@ def main():
             return project.cmd_doctor(root, None, args)
         if args.cmd == "init":
             return setup.cmd_init(root, None, args)
+        if args.cmd == "shot":
+            return shot.cmd_shot(root, None, args)
         if args.cmd == "guide":
             return report.cmd_guide(root, None, args)
         p = load_project(root)
         return {"deploy": release.cmd_deploy, "scale": release.cmd_scale, "upgrade": release.cmd_upgrade,
                 "progress": report.cmd_progress, "cost": report.cmd_cost, "scope": setup.cmd_scope, "stage": project.cmd_stage, "validate": planning.cmd_validate,
                 "wave": planning.cmd_wave, "gate": building.cmd_gate,
-                "merge": building.cmd_merge, "resume": building.cmd_resume}[args.cmd](root, p, args)
+                "merge": building.cmd_merge, "resume": building.cmd_resume, "note": building.cmd_note}[args.cmd](root, p, args)
     except Stop as e:
         print(f"fw: {e}")
         return e.code
