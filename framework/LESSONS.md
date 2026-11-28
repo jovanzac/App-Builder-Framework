@@ -35,6 +35,13 @@ Labs and pilots were headless Claude Code runs on Windows, every role on Sonnet,
 | Settings existed that nothing read | A test checks every template setting is used |
 | Asking for a wave twice counted it twice | Same features, same wave |
 
+## F7
+
+| What happened | What changed |
+|---|---|
+| Agents ran the script that named the guides, and opened none | The script prints the pages |
+| Fixing the reported bugs left the same mistakes next door | The sweep in `debugging` |
+
 ## Measured
 
 - Pilots: a poc page in one session; a chore rota web app (9 of 9 features, all gates pass); a duplicate-file tool (11 of 11, 100k files scanned warm in 25.7 s, 190 moves undone byte for byte in a check the builders never saw). One measurement was finished by hand. `/app-check` could not take screenshots or finish its walk unattended.

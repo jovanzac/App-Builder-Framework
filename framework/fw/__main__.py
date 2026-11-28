@@ -93,8 +93,11 @@ def parser():
     a.add_argument("--apply", action="store_true")
     a.add_argument("--branch", default="main")
 
-    a = sub.add_parser("lens", help="which guides and review lenses fit a feature, or this branch")
+    a = sub.add_parser("lens", help="the guides that fit a feature, some files or this branch, and the review lenses")
     a.add_argument("id", nargs="?")
+    a.add_argument("--files", nargs="+", help="files or folders, for work without a feature")
+    a.add_argument("--kind", choices=["feature", "bug", "change", "review"])
+    a.add_argument("--names", action="store_true", help="names only")
 
     a = sub.add_parser("lesson", help="remember a mistake so no lane repeats it")
     a.add_argument("text")

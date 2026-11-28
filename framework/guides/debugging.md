@@ -7,6 +7,8 @@
 5. **Fix the cause**, not the place it surfaced. Ask why the tests missed it, and where else the same mistake lives; search for it.
 6. **Prove it**: the new test fails without the fix. Remove the probes.
 
+7. **Sweep.** Before finishing a fix, read every function of the affected module once with fresh eyes: the same mistake, and missing, empty, null, repeated and damaged input. A bug report is a sample, not the list. Keep what worked: compare old and new behaviour on ordinary input, and do not fix by removing a feature.
+
 **Builds and types:** fix the first error, rerun, repeat; later ones are often echoes. Smallest change that is right. Never silence a check, loosen a setting, pin backwards or delete a test to get green. Dependency trouble: read the resolver's message, look at what each side requires, check the lock file is in step.
 
 **Flaky:** time, order, randomness, shared state, real network, leaked resource. Run it alone, in a loop, shuffled. A retry is not a fix.

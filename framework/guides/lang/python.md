@@ -3,8 +3,8 @@
 **Do:** type hints on public functions, checked strictly; dataclasses (frozen) or pydantic at edges; enums; `pathlib`; context managers; explicit `encoding`; `logging` with context; generators for streams; `uv` or the project's tool.
 
 **Traps**
-- Mutable defaults; late-binding closures in loops; changing a list while iterating; a generator consumed twice; `is` for values.
-- `except Exception: pass`; lost cause (`raise X from e`); `finally` with `return`; assert for validation (removed with -O).
+- Mutable defaults; returning or keeping a caller's or your own mutable list or dict (copy at the edge); late-binding closures in loops; changing a list while iterating; a generator consumed twice; `is` for values.
+- `except Exception: pass`; lost cause (`raise X from e`); `finally` with `return`; `dict.get(k, default)` does not cover a present None; assert for validation (removed with -O).
 - `bool` is an int; float for money; naive datetimes, `utcnow`; `zoneinfo` gaps and folds: `fold`, and check a local time exists.
 - `re`: `$` matches before a final newline, `\d`, `\w`, `isdigit` take non-ASCII; use `fullmatch` and `[0-9]`.
 - `subprocess` with `shell=True`; `pickle`, `yaml.load`, `eval` on outside data; `zipfile`/`tarfile` escape (use a filter); temp files with fixed names; `random` for secrets (use `secrets`), `==` for digests (use `hmac.compare_digest`).

@@ -11,7 +11,7 @@ disable-model-invocation: true
 - **Helpful:** urgency, an example of the wrong behaviour.
 
 ## Steps
-Say which kind it is and what it will touch, from evidence (`framework/guides/change.md`, the impact part); ask only if that is unclear or costly. Bugs: `framework/guides/debugging.md`. When done, compare the diff with that list.
+Say which kind it is and what it will touch, from evidence (`framework/guides/change.md`, the impact part); ask only if that is unclear or costly. Run `python framework/fw lens --files <files> --kind bug` (or `change`) and read all it prints. After the fix, `reviewer` on the branch; `critical` areas two, as in `.claude/agents/builder.md`. When done, compare the diff with that list.
 
 | Kind | Path |
 |---|---|

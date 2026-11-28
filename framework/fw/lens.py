@@ -81,27 +81,48 @@ def for_feature(root, p, f):
     return pick(f"{f.title}\n{body}\n{' '.join(f.touches)}", files, p.get("traits", []))
 
 
+# what a kind of work always needs, before the topics
+KINDS = {"feature": ["tests-errors"], "bug": ["debugging", "tests-errors"], "change": ["change", "tests-errors"],
+         "review": ["tests-errors", "code"]}
+
+
 def cmd_lens(root, p, args):
+    """Prints the pages themselves: a page that has to be opened does not get read."""
+    kind = args.kind or ("feature" if args.id else "review" if not args.files else "feature")
     if args.id:
         f = by_id(features_in_tree(root)).get(args.id) or by_id(features_at(root, p["base"])).get(args.id)
         if not f:
-            raise Stop(f"no feature {args.id}")
+            raise Stop(f"no feature {args.id} (for other work: fw lens --files <files> --kind bug)")
         guides, langs, lenses = for_feature(root, p, f)
     else:
-        files = changed(root, p["base"])
+        files = args.files or changed(root, p["base"])
         lane = re.match(rf"feat/({ID})", git("branch", "--show-current", cwd=root))
         f = by_id(features_in_tree(root)).get(lane[1]) if lane else None
-        diff = git("diff", "-U0", git("merge-base", p["base"], "HEAD", cwd=root), "--", *files, cwd=root) if files else ""
-        added = "\n".join(x[1:] for x in diff.splitlines() if x.startswith("+") and not x.startswith("+++"))
-        guides, langs, lenses = pick((f"{f.title}\n{f.body}" if f else "") + added[:40000], files, p.get("traits", []))
-    for g in guides:
-        print(f"read framework/guides/{g}.md")
-    for x in langs:
-        if exists(f"lang/{x}.md"):
-            print(f"read framework/guides/lang/{x}.md")
-    if (root / "docs/lessons.md").exists():
-        print("read docs/lessons.md")
+        if args.files:
+            text = ""
+            for x in files:
+                path = root / x
+                for q in sorted(path.rglob("*")) if path.is_dir() else [path]:
+                    if q.is_file() and q.stat().st_size < 200_000 and "__pycache__" not in q.parts:
+                        text += q.read_text(encoding="utf-8", errors="ignore")
+                        if path.is_dir():
+                            files = files + [q.relative_to(root).as_posix()]
+        else:
+            diff = git("diff", "-U0", git("merge-base", p["base"], "HEAD", cwd=root), "--", *files, cwd=root) if files else ""
+            text = "\n".join(x[1:] for x in diff.splitlines() if x.startswith("+") and not x.startswith("+++"))
+        guides, langs, lenses = pick((f"{f.title}\n{f.body}" if f else "") + text[:60000], files, p.get("traits", []))
+    first = KINDS[kind]
+    guides = first + [g for g in guides if g not in first][:3]
     print("review lenses: " + (", ".join(lenses) or "general"))
+    pages = [f"{g}.md" for g in guides] + [f"lang/{x}.md" for x in langs if exists(f"lang/{x}.md")]
+    if args.names:
+        print("\n".join(f"framework/guides/{x}" for x in pages))
+        return 0
+    lessons = root / "docs/lessons.md"
+    if lessons.exists():
+        print("\n" + lessons.read_text(encoding="utf-8").strip())
+    for x in pages:
+        print("\n" + (KIT / "guides" / x).read_text(encoding="utf-8").strip())
     return 0
 
 

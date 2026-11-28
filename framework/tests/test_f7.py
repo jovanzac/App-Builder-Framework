@@ -89,19 +89,27 @@ class Lens(Repo):
 
     def test_by_feature(self):
         out = self.fw("lens", "CAT-01")
-        for x in ("guides/tests-errors.md", "guides/security.md", "guides/lang/python.md", "review lenses: security"):
+        for x in ("# Tests and errors", "# Security", "# Python", "review lenses: security"):
             self.assertIn(x, out)
-        self.assertNotIn("react", out)
+        self.assertNotIn("# React", out)
+        self.assertLess(len(out), 16000)
+        self.assertIn("guides/security.md", self.fw("lens", "CAT-01", "--names"))
         self.fw("lens", "NOPE-1", code=2)
 
     def test_by_branch(self):
         self.git("checkout", "-qb", "other")
         self.write("src/cat/q.sql", "CREATE TABLE t (id int); -- transaction lock\n")
         self.commit("feat: x")
-        out = self.fw("lens")
+        out = self.fw("lens", "--names")
         self.assertIn("guides/lang/sql.md", out)
         self.assertIn("guides/data.md", out)
         self.assertNotIn("python", out)
+
+    def test_by_files_and_kind(self):
+        out = self.fw("lens", "--files", "src/cat", "--kind", "bug", "--names")
+        self.assertIn("guides/debugging.md", out)
+        self.assertIn("guides/lang/python.md", out)
+        self.assertIn("guides/change.md", self.fw("lens", "--files", "web/b.tsx", "--kind", "change", "--names"))
 
     def test_wave_names_guides_and_reviewers(self):
         self.add("CAT-01", extra="care: [critical]\n", body="## Acceptance criteria\n- AC-1 [test] Sign in\n")
@@ -117,7 +125,7 @@ class Lens(Repo):
         self.fw("lesson", "Second one")
         lines = [x for x in (self.root / "docs/lessons.md").read_text(encoding="utf-8").splitlines() if x.startswith("- ")]
         self.assertEqual(len(lines), 2)
-        self.assertIn("read docs/lessons.md", self.fw("lens", "CAT-01"))
+        self.assertIn("Second one", self.fw("lens", "CAT-01"))
 
 
 class Watch(Repo):
