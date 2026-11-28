@@ -30,7 +30,6 @@ def parser():
     a = sub.add_parser("setup", help="once after cloning: the app's own remote, hooks, settings")
     a.add_argument("--remote", metavar="URL", help="the new app's repository, becomes origin (none: no origin)")
     a.add_argument("--settings", action="store_true", help="install the Claude settings")
-    a.add_argument("--ecc-off", action="store_true", help="switch the ECC plugin off in this project")
 
     a = sub.add_parser("init", help="write project.json and the scope rule")
     a.add_argument("--name", required=True)
@@ -39,7 +38,6 @@ def parser():
     a.add_argument("--signature", action="append")
     a.add_argument("--fresh", action="store_true", help="own history in a clone of the framework")
     a.add_argument("--settings", action="store_true", help="install the Claude settings")
-    a.add_argument("--ecc-off", action="store_true", help="switch the ECC plugin off in this project")
 
     sub.add_parser("scope", help="rewrite .claude/rules/scope.md from project.json")
     sub.add_parser("validate", help="check features, dependencies and build groups")

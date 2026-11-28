@@ -47,7 +47,7 @@ The order is usual, not forced. Every command ends by naming the next one, and s
 Once, right after cloning. Cuts the copy loose from the framework's repository, sets the app's own, turns on the safeguards.
 
 - Needed: the new app's repository address, or "none for now".
-- Helpful: whether to install the Claude settings and switch ECC off here.
+- Helpful: whether to install the Claude settings.
 - Ends with: Where `origin` points (or that there is none), that the framework is fetch-only, what is on, what the user still has to do. Next: `/app-start`. `/clear` first is fine.
 
 ### /app-start

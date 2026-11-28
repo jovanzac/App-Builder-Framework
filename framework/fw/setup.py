@@ -1,7 +1,6 @@
 """fw init and fw scope."""
 import json
 import re
-import shutil
 from pathlib import Path
 
 from fw.core import LANES, TIERS, Stop, git, load_project, run_git, save_project
@@ -68,16 +67,16 @@ def fence_framework(root):
     return "framework" in remotes
 
 
-def install_settings(root, settings, ecc_off):
-    if settings and not (root / ".claude/settings.json").exists():
-        (root / ".claude").mkdir(exist_ok=True)
-        shutil.copy(KIT / "templates/settings.json", root / ".claude/settings.json")
-    if ecc_off:
-        f = root / ".claude/settings.json"
-        s = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+def install_settings(root, settings):
+    """The framework's settings if asked for; ECC is always off here, since the framework does not use it."""
+    f = root / ".claude/settings.json"
+    s = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    if settings and "stage_gate" not in json.dumps(s):
+        s = {**json.loads((KIT / "templates/settings.json").read_text(encoding="utf-8")), **s}
+    if s.get("enabledPlugins", {}).get("ecc@ecc") is not False:
         s.setdefault("enabledPlugins", {})["ecc@ecc"] = False
-        f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_text(json.dumps(s, indent=2) + "\n", encoding="utf-8", newline="\n")
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps(s, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
 def same_repo(a, b):
@@ -108,15 +107,15 @@ def cmd_setup(root, _, args):
         git("remote", "set-url" if "origin" in remotes else "add", "origin", args.remote, cwd=root)
     if (root / ".githooks").exists():
         git("config", "core.hooksPath", ".githooks", cwd=root)
-    install_settings(root, args.settings, args.ecc_off)
+    install_settings(root, args.settings)
     print(f"framework: {fw_url} (fetch only, for fw upgrade; pushing to it is refused)" if kept
           else "framework: no remote (fw upgrade needs one: git remote add framework <address>)")
     origin = url(root, "origin")
     print(f"origin:    {origin} (nothing pushed)" if origin
           else "origin:    none (add later: fw setup --remote <address>)")
     print("git hooks: on" if (root / ".githooks").exists() else "git hooks: none in this copy")
-    if (root / ".claude/settings.json").exists():
-        print("claude settings: installed")
+    on = "stage_gate" in (root / ".claude/settings.json").read_text(encoding="utf-8")
+    print(f"claude settings: {'installed' if on else 'not installed (fw setup --settings)'}; ECC plugin: off here")
     return 0
 
 
@@ -149,7 +148,7 @@ def cmd_init(root, _, args):
     write_scope(root, load_project(root))
     if not (root / "CLAUDE.md").exists():
         (root / "CLAUDE.md").write_text(CLAUDE_MD.format(name=args.name), encoding="utf-8", newline="\n")
-    install_settings(root, args.settings, args.ecc_off)
+    install_settings(root, args.settings)
     if (root / ".githooks").exists():
         git("config", "core.hooksPath", ".githooks", cwd=root)
     if args.fresh:

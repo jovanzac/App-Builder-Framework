@@ -513,22 +513,23 @@ class Init(Repo):
         self.assertTrue((self.root / ".claude/settings.json").exists())
         self.init("--tier", "poc", code=2)
 
-    def test_ecc_is_a_choice_of_its_own(self):
+    def test_ecc_is_always_off_and_settings_are_a_choice(self):
         f = self.root / ".claude/settings.json"
-        self.init("--tier", "poc", "--settings")
-        self.assertNotIn("ecc", f.read_text(encoding="utf-8"))
-        self.assertIn("stage_gate", f.read_text(encoding="utf-8"))
-        (self.root / "project.json").unlink()
-        f.unlink()
-        self.init("--tier", "poc", "--ecc-off")
+        self.init("--tier", "poc")
         self.assertEqual(json.loads(f.read_text(encoding="utf-8")), {"enabledPlugins": {"ecc@ecc": False}})
+        self.assertIn("note claude settings installed", self.fw("doctor"))
+        (self.root / "project.json").unlink()
+        self.init("--tier", "poc", "--settings")   # settings later still go in, ECC stays off
+        s = json.loads(f.read_text(encoding="utf-8"))
+        self.assertIn("stage_gate", json.dumps(s))
+        self.assertIs(s["enabledPlugins"]["ecc@ecc"], False)
 
     def test_poc_gets_only_the_guard(self):
         self.init("--tier", "poc", "--traits", "payments")
         scope = (self.root / ".claude/rules/scope.md").read_text(encoding="utf-8")
         self.assertIn("test mode only", scope)
         self.assertNotIn("reconciliation", scope)
-        self.assertFalse((self.root / ".claude/settings.json").exists())
+        self.assertNotIn("stage_gate", (self.root / ".claude/settings.json").read_text(encoding="utf-8"))
 
     def test_refuses_unknown_trait_and_dirty_tree(self):
         self.assertIn("telepathy", self.init("--tier", "poc", "--traits", "telepathy", code=2))

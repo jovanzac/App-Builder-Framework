@@ -138,8 +138,9 @@ def cmd_doctor(root, _, args):
         git("config", "core.hooksPath", ".githooks", cwd=root)
         hooks = ".githooks"
     line(hooks == ".githooks", "git hooks on", "run fw doctor --fix")
-    line((main / ".claude/settings.json").exists(), "claude settings installed",
-         "copy framework/templates/settings.json to .claude/settings.json", hard=False)
+    cs = main / ".claude/settings.json"
+    line(cs.exists() and "stage_gate" in cs.read_text(encoding="utf-8"), "claude settings installed",
+         "fw setup --settings", hard=False)
     line(trusted(main) is not False, "folder trusted by Claude Code",
          "open it once interactively; headless lanes ignore permissions.allow until then", hard=False)
     if args.live:

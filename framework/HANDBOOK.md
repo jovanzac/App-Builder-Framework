@@ -58,7 +58,7 @@ Exit codes: 0 fine · 1 failed · 2 not possible as asked · 3 some lanes not me
 
 ## Guides
 
-`framework/guides/` holds one-page guidance, and `guides/lang/` a page per language. `fw lens <ID>` prints the ones that fit a feature, from its words and files; `fw lens` on a branch does it from the diff, with the review lenses; `--files` and `--kind` serve other work. It prints the pages because agents did not open pages they were only told about. Nothing loads by default. ECC is not needed (`F7-PLAN.md` in the framework's own repo says what came from it).
+`framework/guides/` holds one-page guidance, and `guides/lang/` a page per language. `fw lens <ID>` prints the ones that fit a feature, from its words and files; `fw lens` on a branch does it from the diff, with the review lenses; `--files` and `--kind` serve other work. It prints the pages because agents did not open pages they were only told about. Nothing loads by default. ECC is not used: `fw setup` and `fw init` always switch its plugin off in the project (`enabledPlugins` in `.claude/settings.json`), since it only added tokens. `F7-PLAN.md` in the framework's own repo says what came from it.
 
 `docs/lessons.md` is the project's memory: one line per mistake worth not repeating (`fw lesson`), read by every lane.
 
