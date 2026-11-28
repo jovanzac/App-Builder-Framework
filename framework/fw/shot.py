@@ -9,9 +9,9 @@ import threading
 import time
 import urllib.error
 import urllib.request
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 from fw.core import Stop, load_project
 
@@ -169,7 +169,40 @@ def cmd_shot(root, _, args):
         target(root, args.url)
         path = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
         return local(root, f"http://{parts.netloc}", path, args)
-    return take(root, args.url, args)
+    if parts.scheme not in ("", "file"):
+        return take(root, args.url, args)
+    target(root, parts.path)                         # a project file: served, so phone widths are true
+    page = (root / parts.path).resolve()
+    with Files(root) as base:
+        return local(root, base, file_path(root, page) + (f"?{parts.query}" if parts.query else ""), args)
+
+
+def file_path(root, page):
+    return "/" + quote(page.relative_to(root.resolve()).as_posix())
+
+
+class Files:
+    """The project folder on a local port, for as long as the pictures take."""
+
+    def __init__(self, root):
+        folder = str(root.resolve())
+
+        class Handler(SimpleHTTPRequestHandler):
+            def __init__(self, *a, **kw):
+                super().__init__(*a, directory=folder, **kw)
+
+            def log_message(self, *args):
+                pass
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+
+    def __enter__(self):
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        return f"http://127.0.0.1:{self.server.server_port}"
+
+    def __exit__(self, *args):
+        self.server.shutdown()
+        self.server.server_close()
 
 
 def local(root, base, path, args):

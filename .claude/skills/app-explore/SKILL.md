@@ -7,6 +7,8 @@ disable-model-invocation: true
 
 The sandbox. Works before any plan, even before a brief. Only the protections apply: no secrets in git, nothing pushed, deployed or bought without a yes, no force push, nothing unverified presented as done.
 
+Anything typed after the command is an answer already given.
+
 ## Inputs
 - **Finds by itself:** related code, earlier notes in `docs/explore/`.
 - **Needed:** what the user is curious about.

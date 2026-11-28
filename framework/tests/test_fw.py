@@ -551,7 +551,7 @@ class Skills(unittest.TestCase):
         for f in (REPO / ".claude/skills").glob("app-*/SKILL.md"):
             text = f.read_text(encoding="utf-8")
             for part in ("disable-model-invocation: true", "## Inputs", "Finds by itself", "**Needed:**",
-                         "**Helpful:**", "## Ends with", f"name: {f.parent.name}"):
+                         "**Helpful:**", "## Ends with", f"name: {f.parent.name}", "typed after the command"):
                 self.assertIn(part, text, f)
 
     def test_recipes_hold_valid_gates(self):

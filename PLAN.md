@@ -1,6 +1,6 @@
 # App framework: plan
 
-Status: PROPOSED, 2026-11-24, revised 2026-11-25 (quality first, limits made flexible, room to experiment, build groups, skill guide, questions up front). F0 measured (F0-RESULTS.md), F1 to F6 built, pilots run (framework/LESSONS.md). F7 done 2026-11-28 (F7-PLAN.md): level with ECC on building, reviewing and debugging. Open: build cost after F7 unconfirmed, no Opus runs, evaluator and /app-design second opinions not yet used live, ECC security-scan not run, your judgement of the pilots, a hosted deploy, then the v1 tag.
+Status: PROPOSED, 2026-11-24, revised 2026-11-25 (quality first, limits made flexible, room to experiment, build groups, skill guide, questions up front). F0 measured (F0-RESULTS.md), F1 to F6 built, pilots run (framework/LESSONS.md). F7 done 2026-11-28 (F7-PLAN.md): level with ECC on building, reviewing and debugging. F8 built 2026-11-28 (F8-PLAN.md): the look chosen from mockups, the adviser. Open: build cost after F7 unconfirmed, no Opus runs, evaluator and /app-design second opinions not yet used live, ECC security-scan not run, your judgement of the pilots, a hosted deploy, then the v1 tag.
 
 A repo you clone to start any project. Skills take you from idea, to design and deployment plan, to a parallel build, to shipping. The depth of everything adapts to the scale you pick.
 
@@ -697,8 +697,9 @@ app_framework/
 | **F5 Ship and change** | `/app-ship`, `/app-change`, scale change, `fw upgrade` | One real deploy and one rollback |
 | **F6 Pilot** | One poc, one personal app, and one that is not a web app; fixes; handbook; tag `v1` | You judge the results good; every rule that got in the way removed or loosened; then targets in 7.1 met or revised |
 | **F7 Without ECC** | The capabilities that make ECC strong, distilled, routed by script and wired into the steps (`F7-PLAN.md`) | At least as good as ECC at building, reviewing and debugging on the same graded tasks, at lower cost; results written down |
+| **F8 Look and adviser** | `/app-look` (mockups side by side, the user picks, the choice binds builders and reviews; run again to change it), `/app-status` grown into `/app-help` (`F8-PLAN.md`) | The look is chosen from real pages before the plan; any goal gets the commands to paste, in order |
 
-Order: F0 → F1 → (F2 and F3 in parallel) → F4 → F5 → F6 → F7. F1 to F3 already give a usable framework.
+Order: F0 → F1 → (F2 and F3 in parallel) → F4 → F5 → F6 → F7 → F8. F1 to F3 already give a usable framework.
 
 **F0 checks** (each has a fallback):
 

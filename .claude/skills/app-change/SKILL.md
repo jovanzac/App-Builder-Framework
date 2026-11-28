@@ -1,9 +1,11 @@
 ---
 name: app-change
-description: A new idea, changed rule, bug, design change or scale change after planning.
+description: A new idea, changed rule, bug, architecture change or scale change after planning.
 disable-model-invocation: true
 ---
 # /app-change
+
+Anything typed after the command is an answer already given.
 
 ## Inputs
 - **Finds by itself:** affected features, decisions, code.
@@ -19,7 +21,8 @@ Say which kind it is and what it will touch, from evidence (`framework/guides/ch
 | Bug | Branch, failing test first that names the feature if there is one, fix, gate, merge |
 | Changed rule | Update criteria in the affected features, set them to `planned`, log the decision, `/app-build` |
 | New feature | New feature file and group in `docs/plan.md`, `fw validate`; the next wave picks it up |
-| Design change | ADR (or decision entry) superseding the old one, list of affected features, the user's OK, then as above |
+| Architecture change | ADR (or decision entry) superseding the old one, list of affected features, the user's OK, then as above |
+| Look change (more than a tweak) | Say `/app-look` does this: it mocks the options against the current look and plans the restyle. A tweak (one colour, font or radius) is a tweak here: edit `docs/design/tokens.css` and `system.md` |
 | Refactor (behaviour stays) | `framework/guides/change.md`: pin behaviour with tests where thin, small green steps on a branch, no behaviour change in the same commit |
 | Scale | `python framework/fw scale <tier>` shows the gap. Turn it into ordinary features with the user, then `python framework/fw scale <tier> --apply` after their OK |
 

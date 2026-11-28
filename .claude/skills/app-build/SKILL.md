@@ -7,6 +7,8 @@ disable-model-invocation: true
 
 Scripts choose, builders build, scripts merge. Stay thin: do not read feature code here.
 
+Anything typed after the command is an answer already given.
+
 ## Inputs
 - **Finds by itself:** stage, ready features, stalled lanes, collisions (`fw doctor`, `fw wave`).
 - **Needed:** answers the next features depend on (open items under `## Questions` in their files).

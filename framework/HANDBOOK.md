@@ -19,6 +19,7 @@ A tier (`framework/profiles/`) sets how much process and hardening you get, neve
 | `project.json` | tier, traits, stage per milestone, modules, gates, hotspots, models, deploy commands | commands, you |
 | `docs/brief.md` | the idea, limits you set, checkable success criteria (`SC-1`) | `/app-start` |
 | `docs/architecture.md`, `docs/deploy.md` | approach, hosting, your to-dos | `/app-design` |
+| `docs/design/` | the look: `system.md`, `tokens.css`, the chosen mockups, the ones not chosen, `compare.html` | `/app-look` |
 | `docs/plan.md` | milestones and build groups, each with an exit | `/app-plan` |
 | `docs/modules/<module>/features/` | one file per feature: the truth about it | `/app-plan`, builders |
 | `decisions.md` | why, append only | builders, commands |
@@ -59,6 +60,8 @@ Exit codes: 0 fine · 1 failed · 2 not possible as asked · 3 some lanes not me
 ## Guides
 
 `framework/guides/` holds one-page guidance, and `guides/lang/` a page per language. `fw lens <ID>` prints the ones that fit a feature, from its words and files; `fw lens` on a branch does it from the diff, with the review lenses; `--files` and `--kind` serve other work. It prints the pages because agents did not open pages they were only told about. Nothing loads by default. ECC is not used: `fw setup` and `fw init` always switch its plugin off in the project (`enabledPlugins` in `.claude/settings.json`), since it only added tokens. `F7-PLAN.md` in the framework's own repo says what came from it.
+
+**The look** is chosen from mockups by `/app-look`, before the plan: two or three directions as real pages, side by side in `docs/design/compare.html` (`fw look`), the user picks or mixes. The choice becomes `docs/design/system.md` and `tokens.css`, a rule that loads for interface files, a design-foundation feature in M0, and a `[judge]` criterion on every screen. `fw lens` prints `system.md` with the design and interface pages, and the evaluator judges screens against it. Running `/app-look` again changes the look and plans the restyle.
 
 `docs/lessons.md` is the project's memory: one line per mistake worth not repeating (`fw lesson`), read by every lane.
 

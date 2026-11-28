@@ -5,12 +5,12 @@ You type only the command. It finds out what it can, says what it will do, and a
 ## The map
 
 ```text
-/app-setup ─► /app-start ─► /app-design ─► /app-plan ─► /app-build ⇄ /app-finish ─► /app-check ─► /app-ship
- once, after     you OK       you OK x2       you OK      lanes work    they merge     you try it    you OK
-   cloning
+/app-setup ─► /app-start ─► /app-design ─► /app-look ─► /app-plan ─► /app-build ⇄ /app-finish ─► /app-check ─► /app-ship
+ once, after     you OK       you OK x2      you pick a     you OK      lanes work    they merge     you try it    you OK
+   cloning                                   look (screens)
 ```
 
-Any time: `/app-status` (where am I), `/app-explore` (try something), `/app-change` (change something).
+Any time: `/app-help` (what to run next, where things stand, how do I…), `/app-explore` (try something), `/app-change` (change something).
 The order is usual, not forced. Every command ends by naming the next one, and state is in files, so `/clear` between commands is fine.
 
 ## I want to…
@@ -18,7 +18,8 @@ The order is usual, not forced. Every command ends by naming the next one, and s
 | I want to… | Run |
 |---|---|
 | Just cloned the framework | `/app-setup` (once: your own remote, the framework fetch-only) |
-| Start a new app | `/app-start` → `/app-design` → `/app-plan` → `/app-build` |
+| Not sure what to run | `/app-help` and what you want, e.g. `/app-help add CSV export for admins`: the commands in order, ready to paste |
+| Start a new app | `/app-start` → `/app-design` → `/app-look` (if it has screens) → `/app-plan` → `/app-build` |
 | Connect the app to its own repository later | `fw setup --remote <address>` |
 | Show something quickly | `/app-start`, scale poc |
 | Try an idea before committing to it | `/app-explore` |
@@ -29,11 +30,13 @@ The order is usual, not forced. Every command ends by naming the next one, and s
 | Merge finished work | `/app-finish` |
 | Try what has been built | `/app-check` |
 | Fix a bug, add a feature, change a rule | `/app-change` |
-| Pick between several looks or approaches | `/app-explore` with variants, then `/app-change` or `/app-design` |
+| Choose the look | `/app-look`: mockups side by side in `docs/design/compare.html`, you pick or mix |
+| Change the look later | `/app-look` again (whole look, one screen, a new kind of screen); one colour or font: `/app-change` |
+| Pick between several approaches | `/app-explore` with variants, then `/app-change` or `/app-design` |
 | Go live, update, undo a release | `/app-ship` |
 | Make it bigger (poc → personal → …) | `/app-change scale` |
-| Continue after a break, limit or lost connection | `/app-status`, then what it names |
-| Know where things are | `/app-status`, or `fw progress --serve` for a live page |
+| Continue after a break, limit or lost connection | `/app-help`, then what it names |
+| Know where things are | `/app-help`, or `fw progress --serve` for a live page |
 | See what it costs in tokens | `fw cost` (by feature, command and wave) |
 | Work with pull requests or a team | `lanes.merge: "pr"` in `project.json`, then `/app-finish` |
 | Take more care with one part | a dial in `project.json`, see `framework/HANDBOOK.md` |
@@ -62,7 +65,14 @@ Choose stack, architecture and modules, then the deployment plan.
 
 - Needed: their choice of approach; hosting budget and who must reach it (skip either if the brief says).
 - Helpful: accounts and domain owned, design references, stacks to avoid.
-- Ends with: Next: `/app-plan`. `/clear` first is fine.
+- Ends with: Next: `/app-look` when people will see screens, otherwise `/app-plan`. `/clear` first is fine.
+
+### /app-look
+Choose the look from real mockups, before the plan. Run again to change it later.
+
+- Needed: the user's pick.
+- Helpful: sites, apps or screenshots they like, brand colours, fonts or logo, what they dislike, light, dark or both.
+- Ends with: What was chosen, in two lines, and where it lives. Next: `/app-plan` (before the plan), `/app-build` (a restyle was planned), or nothing. `/clear` first is fine.
 
 ### /app-plan
 Features, dependencies, build groups and milestones.
@@ -100,7 +110,7 @@ First deploy, later deploys, rollback.
 - Ends with: What is live, where, smoke result, how to roll back. Next: `/app-plan` for the next milestone, or done.
 
 ### /app-change
-A new idea, changed rule, bug, design change or scale change after planning.
+A new idea, changed rule, bug, architecture change or scale change after planning.
 
 - Needed: what should change.
 - Helpful: urgency, an example of the wrong behaviour.
@@ -113,12 +123,12 @@ Experiment freely, at any point. Spikes, prototypes, competing variants (--varia
 - Helpful: number of variants, what would convince them, a limit if they want one.
 - Ends with: What was learned, the choice, and the next command.
 
-### /app-status
-Where things are and what to run next. Also answers how-do-I questions from the guide.
+### /app-help
+Advice on using the framework. Say what you want or ask where things stand; get the commands to run, in order, ready to paste.
 
-- Needed: nothing.
-- Helpful: a question, such as "how do I change hosting?"
-- Ends with: The one command to run next, why, and whether to `/clear` first.
+- Needed: nothing. With no question it reports where things stand and what comes next.
+- Helpful: what they want done ("add CSV export for admins", "make it look calmer"), a question ("how do I change hosting?"), or what went wrong ("a lane is stuck", "the gate is red").
+- Ends with: The commands in order, ready to paste, and the first one named again in one line. Nothing is run.
 
 <!-- /skills -->
 
@@ -126,7 +136,7 @@ Where things are and what to run next. Also answers how-do-I questions from the 
 
 **A poc in one sitting.** `/app-start`, pick poc, describe the idea, say yes to the playback. It builds, runs it and shows you. Like it and want more? `/app-change scale personal`.
 
-**A personal app over a few days.** Day 1: `/app-start`, `/app-design` (approach, then hosting), `/app-plan`, a yes at each. Then `/app-build --auto`; it stops at the first milestone. `/app-check` and try it. Problems: `/app-change`. Happy: `/app-ship`. Then the next milestone from `/app-build`.
+**A personal app over a few days.** Day 1: `/app-start`, `/app-design` (approach, then hosting), `/app-look` (pick from mockups), `/app-plan`, a yes at each. Then `/app-build --auto`; it stops at the first milestone. `/app-check` and try it. Problems: `/app-change`. Happy: `/app-ship`. Then the next milestone from `/app-build`.
 
 **A production app.** The same steps, deeper: an architecture review before planning, a review per lane, your yes on every merge (`/app-finish`) and deploy, security and architecture reviews at each `/app-check`.
 
@@ -138,7 +148,7 @@ Where things are and what to run next. Also answers how-do-I questions from the 
 | A gate failed | The log path is printed. `/app-finish` fixes small things or sends it back to a builder |
 | Merge conflict | `/app-finish`. It asks you only when both sides cannot be kept |
 | Base is red | Fix that first: `/app-change`, kind bug |
-| Usage limit or lost connection | Nothing is lost. `/app-status` in a new session, then `/app-build` |
+| Usage limit or lost connection | Nothing is lost. `/app-help` in a new session, then `/app-build` |
 | A release is bad | `/app-ship`, ask for a rollback. It shows what comes back, asks for your yes, then smoke-tests. Data changes are not undone |
 | You changed your mind | `/app-change`. Before anything is built, rerun the planning command |
 | A rule is in your way | Most are defaults: say so and it is dropped. `fw stage --unlock` lifts the plan-first rule |

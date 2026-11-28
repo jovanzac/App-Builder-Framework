@@ -115,14 +115,19 @@ def cmd_lens(root, p, args):
     guides = first + [g for g in guides if g not in first][:3]
     print("review lenses: " + (", ".join(lenses) or "general"))
     pages = [f"{g}.md" for g in guides] + [f"lang/{x}.md" for x in langs if exists(f"lang/{x}.md")]
+    # the look the user chose binds every screen, so it comes with the design pages
+    look = root / "docs/design/system.md"
+    look = look if look.exists() and {"design", "interface"} & set(guides) else None
     if args.names:
-        print("\n".join(f"framework/guides/{x}" for x in pages))
+        print("\n".join([f"framework/guides/{x}" for x in pages] + (["docs/design/system.md"] if look else [])))
         return 0
     lessons = root / "docs/lessons.md"
     if lessons.exists():
         print("\n" + lessons.read_text(encoding="utf-8").strip())
     for x in pages:
         print("\n" + (KIT / "guides" / x).read_text(encoding="utf-8").strip())
+    if look:
+        print("\n" + look.read_text(encoding="utf-8").strip())
     return 0
 
 

@@ -5,6 +5,8 @@ disable-model-invocation: true
 ---
 # /app-finish
 
+Anything typed after the command is an answer already given.
+
 ## Inputs
 - **Finds by itself:** finished lanes, conflicts, gates.
 - **Needed:** nothing, unless a conflict is a real choice, or the tier is production (a yes per merge).

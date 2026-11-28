@@ -7,8 +7,10 @@ disable-model-invocation: true
 
 Split the brief into features that can be built side by side.
 
+Anything typed after the command is an answer already given.
+
 ## Inputs
-- **Finds by itself:** `project.json`, `docs/brief.md`, `docs/architecture.md`, `docs/deploy.md`, existing features and plan. No architecture (and not poc): say `/app-design` comes first, or ask whether to skip it with a logged reason. A plan exists: ask whether to detail the next milestone or rework it.
+- **Finds by itself:** `project.json`, `docs/brief.md`, `docs/architecture.md`, `docs/deploy.md`, existing features and plan. No architecture (and not poc): say `/app-design` comes first, or ask whether to skip it with a logged reason. Screens people will see (`run` in `project.json`, or screens in the architecture) but no `docs/design/system.md` (and not poc): say `/app-look` comes first, or ask whether to skip it with a logged reason. A plan exists: ask whether to detail the next milestone or rework it.
 - **Needed:** approval at the end.
 - **Helpful:** what they want to see first, what can wait, how parallel to go.
 
@@ -22,7 +24,7 @@ Constraints in the brief bind. If a good plan breaks one (more features than ask
 1. **Features.** Default shape is a vertical slice (interface, logic, data, tests). Anything that can be shown working by itself is fine: an engine part, a pipeline stage, a model, a level.
 2. **Size** S (under half a day), M (about a day), or L for work that gets worse when cut up.
 3. **Care:** `critical` (failure would hurt), `novel` (nobody is sure how; an experiment comes first), `signature` (must be excellent). Use sparingly.
-4. **Order.** M0 is a walking skeleton (it also sets `run` in `project.json` if there are pages): repo, gates, one thin path through every layer; personal and up also deployed if hosting is ready. Riskiest, newest and most-needed work early; the signature visible early.
+4. **Order.** M0 is a walking skeleton (it also sets `run` in `project.json` if there are pages): repo, gates, one thin path through every layer; personal and up also deployed if hosting is ready. With `docs/design/system.md`, M0 also holds a *design foundation* feature: `docs/design/tokens.css` in the stack's form, the base components with their states, one page showing them, `[judge]` against `docs/design/chosen/`. Features with screens depend on it, and each gets a `[judge]` criterion: matches `docs/design/system.md`, compared with the chosen mockup where there is one. Riskiest, newest and most-needed work early; the signature visible early.
    Very large products: give features a `track:` (mobile, platform, data), each with its own waves (`python framework/fw wave --track mobile`).
 5. **Build groups.** Prerequisites first and small. Where features meet, one small feature fixes the contract, then both sides go at once. Different places per feature. Short chains. Groups form a graph, not a queue. If the app is naturally sequential, leave it so.
 6. **Write** `docs/plan.md` (milestones and groups with exits, from `framework/templates/plan.md`) and, for the next one or two milestones, a file per feature from `framework/templates/feature.md` at `docs/modules/<module>/features/<ID>-<slug>.md`. Later milestones stay one line per entry, with `covers: SC-…` where they carry a success criterion. Add `docs/modules/<module>/MODULE.md` (personal and up), and module `decisions.md` (standard and up).

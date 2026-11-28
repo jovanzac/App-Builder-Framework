@@ -33,7 +33,7 @@ Use AskUserQuestion where the answer is a choice, recommended option first; plai
    - `python framework/fw stage --advance --approved`, then `git add -A` and commit `docs: brief`, so `project.json`, `CLAUDE.md` and the rules are in it too.
 8. **Rebuild or existing repo**: before step 3, read the old code (read only, as in `framework/guides/discovery.md`) into `docs/discovery.md`: inventory, behaviour to keep, gaps. Offer to make the old path read-only with a deny rule in `.claude/settings.json`. For an existing repo the framework's files must live in it: list what would be copied and get a yes first.
 
-**poc continues straight on.** Put the stack (from preferences), one line on how it runs or is hosted, and a checklist of the core path into the playback, so one yes covers all of it. Then advance the stage to `build` with `--advance --approved`, build the checklist, write the smoke test, run the app, and show the result. No other documents.
+**poc continues straight on.** Put the stack (from preferences), one line on how it runs or is hosted, a checklist of the core path and, if people will see it, three looks in one line each (one recommended, as in `framework/guides/design.md`) into the playback, so one yes covers all of it. The chosen look goes into the brief. No mockups; `/app-look` can come later. Then advance the stage to `build` with `--advance --approved`, build the checklist, write the smoke test, run the app, and show the result. No other documents.
 
 Run commands from the project folder, plainly (`git add -A`, no `cd …  &&` or `git -C` in front: those need approval). Write files with Write and Edit, not through the shell; folders are made for you.
 

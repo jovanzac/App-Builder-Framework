@@ -7,6 +7,8 @@ disable-model-invocation: true
 
 Two checkpoints: the approach, then deployment. Each needs the user's yes.
 
+Anything typed after the command is an answer already given.
+
 ## Inputs
 - **Finds by itself:** `project.json`, `docs/brief.md`, `.claude/rules/scope.md`, saved preferences, what is already designed. No `project.json` or no `docs/brief.md`: say `/app-start` comes first and stop, even if told to decide; a design without a brief is a guess. Already designed: ask which part to revisit (approach or deployment) and do only that.
 - **Needed:** their choice of approach; hosting budget and who must reach it (skip either if the brief says).
@@ -23,7 +25,7 @@ Constraints in the brief bind: a choice that breaks one is shown as such and nee
    Read from `framework/guides/` what the design needs: `boundaries`, `data`, `security`, `interface`, `ml`.
 2. Architecture, one page where that is enough: context, modules with one line each and what they own, dependency direction, data sketch, cross-cutting rules. Boundaries follow data ownership. Architecture serves the app first, parallel work second.
 3. Layout for parallel lanes: registration per module, strings per module, timestamped migrations, no shared index file.
-4. Something people see or feel (`framework/guides/design.md`): two or three distinct directions with a real sample each (a screen, a feel prototype, a baseline result), then tokens for the chosen one. Samples go in `docs/design/`.
+4. Something people see: name the platform (web, phone, desktop, terminal, game) and the main screens in the architecture. The look is chosen next, from mockups, by `/app-look`; here only what the stack implies for it (component library, native controls, fonts it can ship). Something felt rather than seen (a model's results, a sound, an engine's feel): two or three directions with a real sample each, in `docs/design/`.
 5. Production: run an architecture review with fresh eyes (an agent that has not seen this conversation), worst first; the user accepts or rejects each. Standard: offer it.
 6. **Checkpoint A**: show the choice, modules and trade-offs. Get a yes.
 
@@ -44,4 +46,4 @@ Constraints in the brief bind: a choice that breaks one is shown as such and nee
 Run commands from the project folder, plainly (`git add -A`, no `cd …  &&` or `git -C` in front: those need approval). Write files with Write and Edit, not through the shell.
 
 ## Ends with
-Next: `/app-plan`. `/clear` first is fine.
+Next: `/app-look` when people will see screens, otherwise `/app-plan`. `/clear` first is fine.

@@ -1,0 +1,53 @@
+# Design system
+
+Chosen <date> by /app-look. The pages in `docs/design/chosen/` show it; `docs/design/tokens.css` holds the values. When this file and a page disagree, this file wins.
+
+## Direction
+- The job: …
+- Who returns, and what they scan for first: …
+- Tone, in two words: …
+- The one memorable idea: …
+- Constraints: …
+
+## Tokens
+Use the names, never the values. Light and dark are both designed.
+
+| Role | Token | Light | Dark | Used for |
+|---|---|---|---|---|
+| surface | `--surface` | | | page background |
+| raised | `--raised` | | | cards, menus, dialogs |
+| text | `--text` | | | body text |
+| muted | `--muted` | | | secondary text, at least 4.5:1 on surface |
+| line | `--line` | | | borders, dividers |
+| accent | `--accent` | | | the primary action, nothing else |
+| danger | `--danger` | | | destructive actions, errors |
+
+**Type**: families (with fallbacks), and four or five sizes with line height and weight: …
+**Spacing**: one base and its steps: …
+**Radius**: …, nested corners outer = inner + padding. **Shadow**: …
+**Motion**: durations, easing, what moves and why; none with reduced motion.
+
+## Layout
+Grid, widths, breakpoints, navigation on phone and desktop, where the primary action sits.
+
+## Components
+For each: its look, its states (rest, hover, focus, active, disabled, busy), and when not to use it.
+- Button (primary, secondary, quiet, danger): …
+- Input, select, checkbox, with label, help and error: …
+- List or table row: …
+- Card or panel: …
+- Navigation: …
+- Dialog and toast: …
+
+## Screens
+Every screen has loading, empty, error, partial and done states: say how each looks here.
+
+## Words
+Voice, how buttons and errors are written, numbers and dates.
+
+## Do and don't
+- Do: …
+- Don't: …
+
+## Screens in chosen/
+- `chosen/<screen>.html`: what it shows.

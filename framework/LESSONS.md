@@ -77,3 +77,4 @@ Labs and pilots were headless Claude Code runs on Windows, every role on Sonnet,
 | 14 | Nobody runs the app until everything is built | Every milestone ends with a live run |
 | 15 | Hosting set-up is discovered at the end | The deploy plan lists your to-dos with the milestone that needs each |
 | 16 | Parts of a kit go unused | Only the path actually used is kept |
+| 17 | The look was one line of the design step and never reached the builders | `/app-look`: mockups side by side before the plan; the choice binds builders, reviews and the milestone check |

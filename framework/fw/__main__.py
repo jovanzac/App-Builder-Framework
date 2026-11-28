@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path[0] = str(Path(__file__).resolve().parent.parent)
 sys.dont_write_bytecode = True
 
-from fw import building, hooks, lens, planning, project, release, report, setup, shot  # noqa: E402
+from fw import building, hooks, lens, look, planning, project, release, report, setup, shot  # noqa: E402
 from fw.core import Stop, find_root, load_project  # noqa: E402
 
 
@@ -74,6 +74,10 @@ def parser():
     a.add_argument("out")
     a.add_argument("--size", default="390x844")
 
+    a = sub.add_parser("look", help="the design directions in docs/design side by side, to choose from")
+    a.add_argument("--shots", action="store_true", help="also every screen at phone and desktop, light and dark, into .fw/look/")
+    a.add_argument("--open", action="store_true", help="open the page in the default browser")
+
     a = sub.add_parser("note", help="a reviewer found a serious design problem in a lane")
     a.add_argument("id")
     a.add_argument("--why")
@@ -127,6 +131,8 @@ def main():
             return setup.cmd_setup(root, None, args)
         if args.cmd == "shot":
             return shot.cmd_shot(root, None, args)
+        if args.cmd == "look":
+            return look.cmd_look(root, None, args)
         if args.cmd == "guide":
             return report.cmd_guide(root, None, args)
         p = load_project(root)

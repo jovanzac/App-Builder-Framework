@@ -5,6 +5,8 @@ disable-model-invocation: true
 ---
 # /app-ship
 
+Anything typed after the command is an answer already given.
+
 ## Inputs
 - **Finds by itself:** `docs/deploy.md`, gates, the user's to-dos, `docs/deploy-log.md`, `deploy` in `project.json`.
 - **Needed:** a go-ahead for this deploy. "You decide" is not one.
