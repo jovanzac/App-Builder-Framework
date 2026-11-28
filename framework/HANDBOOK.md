@@ -68,6 +68,10 @@ At merge, a **watch list** stops a lane that skipped or removed tests or dropped
 
 Git: secrets, rewritten decision logs, non-UTF-8 docs, commit format, only docs and chores straight to base. Turn on with `fw doctor --fix`. Claude: one hook holds app code until the plan is approved (`fw stage --unlock` lifts it); it sees edits, not files written through a shell. It works once `framework/templates/settings.json` is installed as `.claude/settings.json`. These prevent accidents. They are not a security boundary.
 
+## Remotes
+
+A clone's `origin` is the framework's repository. `fw setup` (run by `/app-setup`, and by `fw init --fresh` if setup was skipped) renames it to `framework` and sets its push address to `no-push-framework-is-fetch-only`, so `fw upgrade` can still fetch from it but no push can reach it. `--remote <address>` makes the new app's repository `origin`; it refuses the framework's own address. In a repo that is not a fresh framework copy, `origin` is left alone.
+
 ## Changing the framework in your project
 
 Add traits, stacks and skills freely; `fw upgrade` takes newer framework files, shows first, keeps what you changed, deletes nothing. `fw guide` refreshes the guide after adding a skill.

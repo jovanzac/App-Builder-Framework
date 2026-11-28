@@ -8,7 +8,7 @@ Clone it to start any project. Claude Code commands take you from idea, to desig
 git clone <framework-url> my-app
 ```
 
-Open Claude Code in `my-app` and run `/app-start`. Nothing is pushed.
+Open Claude Code in `my-app` and run `/app-setup` once: it gives the copy your new app's repository as `origin` (or none), keeps the framework's address only for `fw upgrade` and blocks pushes to it, and turns on the safeguards. Then `/app-start`. Nothing is pushed.
 
 Needs: git 2.35+, Python 3.11+, Claude Code. Check with `fw doctor` (`.\fw.cmd doctor` in PowerShell, `./fw doctor` elsewhere).
 

@@ -643,6 +643,52 @@ class StageHook(Repo):
         self.assertEqual(r.returncode, 0)
 
 
+class Setup(Repo):
+    FW = "git@github.com:someone/framework.git"
+
+    def setUp(self):
+        super().setUp()
+        self.write("CLAUDE.md", "# App framework (the framework itself)\n")
+        self.commit()
+        self.git("remote", "add", "origin", self.FW)
+
+    def remotes(self):
+        return self.git("remote", "-v").stdout
+
+    def test_new_remote_and_framework_fenced(self):
+        out = self.fw("setup", "--remote", "https://example.invalid/my-app.git")
+        self.assertIn("origin:    https://example.invalid/my-app.git", out)
+        self.assertEqual(self.git("remote", "get-url", "framework").stdout.strip(), self.FW)
+        push = self.git("push", "framework", "main", ok=False)
+        self.assertNotEqual(push.returncode, 0)
+        self.assertEqual(self.git("config", "core.hooksPath").stdout.strip(), ".githooks")
+        # init --fresh afterwards keeps both as they are
+        shutil.copytree(REPO / "framework/profiles", self.root / "framework/profiles")
+        shutil.copytree(REPO / "framework/templates", self.root / "framework/templates")
+        (self.root / "project.json").unlink()
+        self.commit()
+        self.fw("init", "--name", "a", "--tier", "poc", "--fresh")
+        self.assertEqual(self.git("remote", "get-url", "origin").stdout.strip(), "https://example.invalid/my-app.git")
+        self.assertEqual(self.git("remote", "get-url", "--push", "framework").stdout.strip(), "no-push-framework-is-fetch-only")
+
+    def test_no_remote_leaves_no_origin(self):
+        self.assertIn("origin:    none", self.fw("setup", "--settings"))
+        self.assertNotIn("origin", self.remotes())
+        self.assertTrue((self.root / ".claude/settings.json").exists())
+        self.fw("setup")   # twice is harmless
+        self.assertNotIn("origin", self.remotes())
+
+    def test_refuses_the_framework_address(self):
+        self.fw("setup", "--remote", "https://github.com/someone/framework", code=2)
+        self.assertEqual(self.git("remote").stdout.split(), ["origin"])
+
+    def test_existing_repo_keeps_its_origin(self):
+        self.write("CLAUDE.md", "# My own app\n")
+        self.commit()
+        self.fw("setup")
+        self.assertEqual(self.git("remote").stdout.split(), ["origin"])
+
+
 class Doctor(Repo):
     def test_reports_and_fixes(self):
         self.commit()

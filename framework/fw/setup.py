@@ -49,6 +49,77 @@ def cmd_scope(root, p, args):
     return 0
 
 
+NO_PUSH = "no-push-framework-is-fetch-only"
+
+
+def url(root, remote, push=False):
+    r = run_git("remote", "get-url", *(["--push"] if push else []), remote, cwd=root)
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def fence_framework(root):
+    """The clone's origin is the framework: keep it as 'framework', for fw upgrade, and never push to it."""
+    remotes = git("remote", cwd=root).split()
+    if "origin" in remotes and "framework" not in remotes:
+        git("remote", "rename", "origin", "framework", cwd=root)
+        remotes = git("remote", cwd=root).split()
+    if "framework" in remotes and url(root, "framework", push=True) != NO_PUSH:
+        git("remote", "set-url", "--push", "framework", NO_PUSH, cwd=root)
+    return "framework" in remotes
+
+
+def install_settings(root, settings, ecc_off):
+    if settings and not (root / ".claude/settings.json").exists():
+        (root / ".claude").mkdir(exist_ok=True)
+        shutil.copy(KIT / "templates/settings.json", root / ".claude/settings.json")
+    if ecc_off:
+        f = root / ".claude/settings.json"
+        s = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+        s.setdefault("enabledPlugins", {})["ecc@ecc"] = False
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(s, indent=2) + "\n", encoding="utf-8", newline="\n")
+
+
+def same_repo(a, b):
+    def norm(u):
+        u = u.strip().rstrip("/").removesuffix(".git").lower()
+        u = re.sub(r"^(https?|ssh|git)://([^@/]+@)?", "", u)
+        u = re.sub(r"^[^@/]+@", "", u)
+        return u.replace(":", "/", 1)
+    return norm(a) == norm(b)
+
+
+def cmd_setup(root, _, args):
+    """Once, right after cloning: fence off the framework's remote, set the app's own, hooks, settings."""
+    remotes = git("remote", cwd=root).split()
+    md = root / "CLAUDE.md"
+    fresh_copy = md.exists() and "(the framework itself)" in md.read_text(encoding="utf-8")
+    if "framework" in remotes:
+        fw_url = url(root, "framework")
+    elif fresh_copy:
+        fw_url = url(root, "origin")       # a clone: its origin is the framework
+    else:
+        fw_url = None                      # an existing repo: its origin is its own
+    if args.remote and fw_url and same_repo(args.remote, fw_url):
+        raise Stop("that is the framework's own address; give the new app's repository", 2)
+    kept = fence_framework(root) if fw_url or "framework" in remotes else False
+    remotes = git("remote", cwd=root).split()
+    if args.remote:
+        git("remote", "set-url" if "origin" in remotes else "add", "origin", args.remote, cwd=root)
+    if (root / ".githooks").exists():
+        git("config", "core.hooksPath", ".githooks", cwd=root)
+    install_settings(root, args.settings, args.ecc_off)
+    print(f"framework: {fw_url} (fetch only, for fw upgrade; pushing to it is refused)" if kept
+          else "framework: no remote (fw upgrade needs one: git remote add framework <address>)")
+    origin = url(root, "origin")
+    print(f"origin:    {origin} (nothing pushed)" if origin
+          else "origin:    none (add later: fw setup --remote <address>)")
+    print("git hooks: on" if (root / ".githooks").exists() else "git hooks: none in this copy")
+    if (root / ".claude/settings.json").exists():
+        print("claude settings: installed")
+    return 0
+
+
 def cmd_init(root, _, args):
     if (root / "project.json").exists():
         raise Stop("project.json already exists")
@@ -64,9 +135,7 @@ def cmd_init(root, _, args):
         # the framework's own history stays on branch "framework"
         if run_git("rev-parse", "-q", "--verify", "refs/heads/framework", cwd=root).returncode == 0:
             raise Stop("a branch called framework already exists")
-        remotes = git("remote", cwd=root).split()
-        if "origin" in remotes and "framework" not in remotes:
-            git("remote", "rename", "origin", "framework", cwd=root)
+        fence_framework(root)
         git("branch", "-m", old, "framework", cwd=root)
         git("checkout", "-q", "--orphan", "main", cwd=root)
         for name in ("PLAN.md", "F0-RESULTS.md", "F7-PLAN.md", "CLAUDE.md"):
@@ -80,14 +149,7 @@ def cmd_init(root, _, args):
     write_scope(root, load_project(root))
     if not (root / "CLAUDE.md").exists():
         (root / "CLAUDE.md").write_text(CLAUDE_MD.format(name=args.name), encoding="utf-8", newline="\n")
-    if args.settings and not (root / ".claude/settings.json").exists():
-        shutil.copy(KIT / "templates/settings.json", root / ".claude/settings.json")
-    if args.ecc_off:
-        f = root / ".claude/settings.json"
-        s = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
-        s.setdefault("enabledPlugins", {})["ecc@ecc"] = False
-        f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_text(json.dumps(s, indent=2) + "\n", encoding="utf-8", newline="\n")
+    install_settings(root, args.settings, args.ecc_off)
     if (root / ".githooks").exists():
         git("config", "core.hooksPath", ".githooks", cwd=root)
     if args.fresh:

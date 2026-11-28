@@ -105,7 +105,7 @@ class Guide(unittest.TestCase):
     skills = {f.parent.name for f in (REPO / ".claude/skills").glob("*/SKILL.md")}
 
     def test_every_skill_is_in_it_and_every_command_exists(self):
-        self.assertEqual(len(self.skills), 10)
+        self.assertEqual(len(self.skills), 11)
         for s in self.skills:
             self.assertIn(f"### /{s}\n", self.text)
         named = set(re.findall(r"/(app-[a-z]+)", self.text + (REPO / "README.md").read_text(encoding="utf-8")))
